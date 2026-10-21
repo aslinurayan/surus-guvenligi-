@@ -1,0 +1,33 @@
+DİKKAT SINIFLANDIRICISI - DEĞERLENDİRME RAPORU
+Veri: 105 pencere (2.0 sn, 0.5 sn adım), kişiler: asli
+Yöntem: Her kaydın zaman dilimlerine göre 5 katlı doğrulama (TEK KİŞİ: sonuç iyimser olabilir)
+
+Kural tabanlı sistem   doğruluk = 0.886   makro F1 = 0.887
+Random Forest          doğruluk = 0.924   makro F1 = 0.924
+
+Random Forest - sınıf bazında:
+                 precision    recall  f1-score   support
+
+       Dikkatli       1.00      1.00      1.00        35
+Dikkati dağınık       0.91      0.86      0.88        35
+         Uykulu       0.86      0.91      0.89        35
+
+       accuracy                           0.92       105
+      macro avg       0.92      0.92      0.92       105
+   weighted avg       0.92      0.92      0.92       105
+
+Karışıklık matrisi (satır = gerçek, sütun = tahmin):
+                          Dikkatli  Dikkati dağını          Uykulu
+        Dikkatli                35               0               0
+ Dikkati dağınık                 0              30               5
+          Uykulu                 0               3              32
+
+En önemli 8 özellik:
+  yaw_std                0.163
+  yaw_abs_max            0.143
+  yaw_abs_ort            0.109
+  pitch_std              0.099
+  en_uzun_kapali_sn      0.092
+  ort_kirpma_sn          0.072
+  ear_ort                0.072
+  pitch_min              0.052
