@@ -78,6 +78,15 @@ Tuşlar: **BOŞLUK** duraklat/devam, **N** sonraki aşama, **ESC** bitir (o ana 
 
 Her ekip üyesi kendi adıyla bir kez kayıt alsın. Farklı ışık koşulları ve gözlüklü/gözlüksüz kayıtlar modeli güçlendirir.
 
+### Kaydı depoya göndermek
+
+Kayıt bitince `veri/` klasöründe oluşan kendi CSV dosyanızı depoya ekleyin. Dosyanın adını değiştirmeyin.
+
+- **Git kullanmadan:** GitHub'da depodaki `veri/` klasörünü açın, **Add file → Upload files** ile CSV'yi sürükleyin ve **Commit changes**'e basın.
+- **Git ile:** `git pull`, `git add veri/<dosya>.csv`, `git commit -m "<ad> kaydı"`, `git push`.
+
+Video (`*.mp4`) ve demo oturum kayıtları (`oturum_kaydi_*.csv`) `.gitignore` ile depo dışında tutulur.
+
 ### Modeli eğitmek
 
 ```bash
