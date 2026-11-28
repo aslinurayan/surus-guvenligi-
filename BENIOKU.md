@@ -129,9 +129,8 @@ python3 model_karsilastir.py
 
 ### Kayıtların otomatik toplanması (Google Apps Script)
 
-Kayıt bitince sayfa CSV'yi bir Apps Script adresine gönderir. Script dosyayı Drive klasörüne kaydeder ve `GITHUB_TOKEN` tanımlıysa `veri/` klasörüne de ekler.
+Kayıt bitince sayfa CSV'yi bir Apps Script adresine gönderir; script dosyayı GitHub'daki `veri/` klasörüne ekler. Script Google Drive'a erişmez; istediği tek izin "harici bir hizmete bağlanma"dır (GitHub API).
 
-1. Drive'da bir klasör açın. Linkindeki `/folders/` sonrasındaki kimliği kopyalayın.
-2. https://script.google.com → **Yeni proje**. `apps_script/kayit_toplayici.gs` içeriğini yapıştırın, `KLASOR_ID` değerini girin.
-3. (İsteğe bağlı) GitHub → Settings → Developer settings → **Fine-grained tokens**: yalnızca bu repo, **Contents: Read and write**. Apps Script'te **Proje Ayarları → Script Özellikleri** bölümüne `GITHUB_TOKEN` adıyla ekleyin. Token'ı koda yazmayın.
-4. **Dağıt → Yeni dağıtım → Web uygulaması**: "Şu kullanıcı olarak çalıştır: Ben", "Erişimi olanlar: Herkes". Çıkan `/exec` adresini `web/kayit.html` içindeki `KAYIT_URL` değerine yazın.
+1. https://script.google.com → **Yeni proje**. `apps_script/kayit_toplayici.gs` içeriğini yapıştırıp kaydedin.
+2. GitHub → Settings → Developer settings → **Fine-grained tokens**: yalnızca bu repo, **Contents: Read and write**. Apps Script'te **Proje Ayarları → Script Özellikleri** bölümüne `GITHUB_TOKEN` adıyla ekleyin. Token'ı koda yazmayın.
+3. **Dağıt → Yeni dağıtım → Web uygulaması**: "Şu kullanıcı olarak çalıştır: Ben", "Erişimi olanlar: Herkes". Çıkan `/exec` adresini `web/kayit.html` içindeki `KAYIT_URL` değerine yazın.

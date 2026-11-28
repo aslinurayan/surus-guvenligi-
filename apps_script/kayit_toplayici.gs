@@ -1,14 +1,13 @@
 /**
  * Kayıt toplayıcı (Google Apps Script)
  * ====================================
- * web/kayit.html kayıt bitince CSV'yi buraya gönderir. Bu script:
- *   1) CSV'yi Drive klasörünüze kaydeder,
- *   2) GITHUB_TOKEN tanımlıysa aynı dosyayı GitHub'daki veri/ klasörüne ekler.
+ * web/kayit.html kayıt bitince CSV'yi buraya gönderir; bu script dosyayı GitHub'daki
+ * veri/ klasörüne ekler. Google Drive'a ERİŞMEZ (Drive izni istenmez); tek izin
+ * "harici bir hizmete bağlanma" (GitHub API).
  *
  * Kurulum: BENIOKU.md -> "Kayıtların otomatik toplanması".
  * Token KODA YAZILMAZ: Proje Ayarları -> Script Özellikleri -> GITHUB_TOKEN.
  */
-const KLASOR_ID = 'BURAYA_DRIVE_KLASOR_ID';           // Drive klasör linkindeki /folders/ sonrası
 const REPO = 'aslinurayan/surus-guvenligi-';
 const DAL = 'claude/youthful-lovelace-gbr732';
 const BASLIK = 'kisi,etiket,zaman_s,yuz_var,ear,ear_ref,mar,yaw,pitch';
@@ -22,12 +21,9 @@ function doPost(e) {
     if (!/^[a-z0-9]{1,40}_\d{8}_\d{6}$/.test(ad)) return yanit({ ok: false, hata: 'geçersiz dosya adı' });
     if (!csv.startsWith(BASLIK) || csv.length > 5 * 1024 * 1024) return yanit({ ok: false, hata: 'geçersiz CSV' });
 
-    DriveApp.getFolderById(KLASOR_ID).createFile(ad + '.csv', csv, MimeType.CSV);
-
-    let github = 'token yok';
     const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
-    if (token) {
-      const r = UrlFetchApp.fetch(`https://api.github.com/repos/${REPO}/contents/veri/${ad}.csv`, {
+    if (!token) return yanit({ ok: false, hata: 'GITHUB_TOKEN tanımlı değil' });
+    const r = UrlFetchApp.fetch(`https://api.github.com/repos/${REPO}/contents/veri/${ad}.csv`, {
         method: 'put',
         headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
         payload: JSON.stringify({
@@ -37,9 +33,9 @@ function doPost(e) {
         }),
         muteHttpExceptions: true,
       });
-      github = r.getResponseCode();
-    }
-    return yanit({ ok: true, github: github });
+    const kod = r.getResponseCode();
+    if (kod !== 201 && kod !== 200) return yanit({ ok: false, hata: 'GitHub ' + kod });
+    return yanit({ ok: true, github: kod });
   } catch (hata) {
     return yanit({ ok: false, hata: String(hata) });
   }
