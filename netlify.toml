@@ -1,9 +1,6 @@
 # Netlify: yalnızca web/ klasörü yayınlanır (kod ve veri herkese açılmaz)
 [build]
   publish = "web"
-  command = ""
-  # web/ değişmediyse (örneğin sadece yeni bir veri CSV'si geldiyse) yeniden yayınlama
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- web/ netlify.toml"
 
 # Ana adres kayıt sayfasını göstersin (dağıtılan link değişmesin)
 [[redirects]]
