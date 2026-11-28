@@ -134,3 +134,4 @@ Kayıt bitince sayfa CSV'yi bir Apps Script adresine gönderir; script dosyayı 
 1. https://script.google.com → **Yeni proje**. `apps_script/kayit_toplayici.gs` içeriğini yapıştırıp kaydedin.
 2. GitHub → Settings → Developer settings → **Fine-grained tokens**: yalnızca bu repo, **Contents: Read and write**. Apps Script'te **Proje Ayarları → Script Özellikleri** bölümüne `GITHUB_TOKEN` adıyla ekleyin. Token'ı koda yazmayın.
 3. **Dağıt → Yeni dağıtım → Web uygulaması**: "Şu kullanıcı olarak çalıştır: Ben", "Erişimi olanlar: Herkes". Çıkan `/exec` adresini `web/kayit.html` içindeki `KAYIT_URL` değerine yazın.
+Son güncelleme: kayıt sayfası yayında.
