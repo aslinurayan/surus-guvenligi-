@@ -2,6 +2,7 @@ Yöntem: Her kaydın zaman dilimlerine göre 5 katlı doğrulama (TEK KİŞİ: s
 Pencere: 105  |  kare (yüz görünen): 1389
 Sınıf dağılımı (pencere): Dikkatli=35, Dikkati dağınık=35, Uykulu=35
 Sınıf dağılımı (kare): Dikkatli=463, Dikkati dağınık=463, Uykulu=463
+Kaynak x sınıf (pencere): kendi: Dikkatli=35, Dikkati dağınık=35, Uykulu=35 (1 kişi)
 
 Model                       Acc   Prec    Rec     F1    AUC
 Rule-based (baseline)     0.886  0.904  0.886  0.887  0.914

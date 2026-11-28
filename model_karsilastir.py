@@ -72,7 +72,9 @@ def main():
             tahmin[test] = m.predict(X[test])
             pr = m.predict_proba(X[test])
             sira = list(m.classes_)
-            olas[test] = pr[:, [sira.index(s) for s in siniflar]]
+            for j, s in enumerate(siniflar):          # eğitimde olmayan sınıfın olasılığı 0
+                if s in sira:
+                    olas[test, j] = pr[:, sira.index(s)]
         tahminler[ad], olasiliklar[ad] = tahmin, olas
     kural = np.array([kural_tahmini(x) for x in X])
     tahminler = {"Rule-based (baseline)": kural, **tahminler}
@@ -116,15 +118,46 @@ def main():
 
     tum_kare = {s: sum(1 for r in kareler if r["etiket"] == s) for s in siniflar}
 
+    # ---------- Veri setleri arası test (bir kaynağı dışarıda bırak) ----------
+    kaynak = np.array([k.split("_")[0] if "_" in k else "kendi" for k in kisi])
+    kaynaklar = sorted(set(kaynak))
+    kaynak_satir = []
+    if len(kaynaklar) >= 2:
+        kaynak_satir += ["", "Veri setleri arası test (eğitim: diğer kaynaklar, test: bu kaynak):",
+                         f"{'Test kaynağı':14s}{'n':>6s}  " + "".join(f"{a[:20]:>22s}" for a in
+                                                               ("Rule-based", "Logistic Regression", "SVM (RBF)", "Random Forest"))]
+        with open(os.path.join(args.cikti, "kaynaklar_arasi.csv"), "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["test_kaynagi", "n_pencere", "model", "accuracy", "f1_macro"])
+            for kk in kaynaklar:
+                test, egitim = kaynak == kk, kaynak != kk
+                hucre = []
+                for ad in ("Rule-based (baseline)", "Logistic Regression", "SVM (RBF)", "Random Forest"):
+                    if ad.startswith("Rule"):
+                        t = kural[test]
+                    else:
+                        t = clone(MODELLER[ad]).fit(X[egitim], y[egitim]).predict(X[test])
+                    etk = [s for s in siniflar if s in set(y[test])]
+                    acc = accuracy_score(y[test], t)
+                    f1 = f1_score(y[test], t, labels=etk, average="macro", zero_division=0)
+                    w.writerow([kk, int(test.sum()), ad, f"{acc:.3f}", f"{f1:.3f}"])
+                    hucre.append(f"{acc:.3f} / {f1:.3f}")
+                kaynak_satir.append(f"{kk:14s}{int(test.sum()):6d}  " + "".join(f"{h:>22s}" for h in hucre))
+        kaynak_satir.append("(hücre: doğruluk / makro F1)")
+
     # ---------- Özet ----------
     rf = RandomForestClassifier(**MODELLER["Random Forest"].get_params()).fit(X, y)
     onem = sorted(zip(OZELLIK_ADLARI, rf.feature_importances_), key=lambda t: -t[1])
     satir = [f"Yöntem: {yontem}", f"Pencere: {len(X)}  |  kare (yüz görünen): {len(kareler)}",
              "Sınıf dağılımı (pencere): " + ", ".join(f"{SINIF_ADLARI[s]}={int((y == s).sum())}" for s in siniflar),
-             "Sınıf dağılımı (kare): " + ", ".join(f"{SINIF_ADLARI[s]}={tum_kare[s]}" for s in siniflar), "",
+             "Sınıf dağılımı (kare): " + ", ".join(f"{SINIF_ADLARI[s]}={tum_kare[s]}" for s in siniflar),
+             "Kaynak x sınıf (pencere): " + "; ".join(
+                 f"{kk}: " + ", ".join(f"{SINIF_ADLARI[s]}={int(((kaynak == kk) & (y == s)).sum())}" for s in siniflar)
+                 + f" ({len(set(kisi[kaynak == kk]))} kişi)" for kk in kaynaklar), "",
              f"{'Model':24s}{'Acc':>7s}{'Prec':>7s}{'Rec':>7s}{'F1':>7s}{'AUC':>7s}"]
     for ad, r in sonuc.items():
         satir.append(f"{ad:24s}" + "".join(f"{r[k]:7.3f}" for k in ("accuracy", "precision", "recall", "f1", "roc_auc")))
+    satir += kaynak_satir
     satir += ["", "Random Forest özellik önemi (ilk 10):"] + [f"  {a:22s}{v:.3f}" for a, v in onem[:10]]
     open(os.path.join(args.cikti, "ozet.txt"), "w", encoding="utf-8").write("\n".join(satir) + "\n")
     print("\n".join(satir))

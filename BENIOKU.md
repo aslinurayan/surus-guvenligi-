@@ -98,3 +98,25 @@ python3 model_egit.py
 - Değerlendirme: 2 veya daha fazla kişi varsa **bir kişiyi dışarıda bırakarak** test edilir. Model, test edildiği kişiyi eğitimde hiç görmez.
 - Aynı pencerelerde **kural tabanlı sistemle** karşılaştırılır. Raporda ikisinin doğruluk ve F1 değerleri yan yana yazar.
 - Çıktılar `sonuclar/` klasörüne yazılır: `rapor.txt`, `karisiklik_matrisi.png`, `dikkat_modeli.joblib`.
+
+## Hazır veri setleri: UTA-RLDD ve DMD
+
+Kendi kayıtlarımıza ek olarak iki hazır veri seti kullanıyoruz. Videolar depoya **eklenmez**. Her bilgisayarda yerel bir klasöre indirilir. `videodan_veri.py` bu videoları işler ve `veri/` klasörüne yalnızca küçük CSV dosyaları yazar.
+
+| Kaynak | Kullanılan kısım | Sınıflar |
+|---|---|---|
+| UTA-RLDD | Fold 1 (her kişinin `0` ve `10` videoları) | dikkatli (0), uykulu (10). `5` atlanır |
+| DMD | Distraction oturumları, sadece yüz kamerası (`*face*.mp4` ve etiket `.json`) | safe_drive → dikkatli; texting, phonecall, radio, drinking, reach, hair_and_makeup, talking_to_passenger → dağınık |
+| Kendi kayıtlarımız | `veri_topla.py` | üç sınıf |
+
+```bash
+python3 videodan_veri.py --kaynak rldd --klasor <RLDD_Fold1_klasoru>
+python3 videodan_veri.py --kaynak dmd  --klasor <DMD_klasoru> --etiketleri-listele   # önce etiket eşlemesini kontrol et
+python3 videodan_veri.py --kaynak dmd  --klasor <DMD_klasoru>
+python3 model_karsilastir.py
+```
+
+- Varsayılan olarak her video ve sınıf için en fazla 3 dk, saniyede 15 kare işlenir. Bunu `--dakika` ve `--fps` ile değiştirebilirsiniz.
+- Kişi kimlikleri `rldd_<no>` ve `dmd_<grup><no>` biçimindedir. Birden fazla kişi olduğunda değerlendirme otomatik olarak "bir kişiyi dışarıda bırak" yöntemine geçer.
+- `model_karsilastir.py` ayrıca **veri setleri arası test** yapar: bir kaynak test için ayrılır, model diğer kaynaklarla eğitilir. Sonuç `sonuclar/karsilastirma/kaynaklar_arasi.csv` dosyasına yazılır.
+- Her sınıf en az iki kaynaktan gelir (dikkatli: hepsi, dağınık: DMD ve kendi, uykulu: RLDD ve kendi). Böylece model sınıf yerine veri setini öğrenmez.
