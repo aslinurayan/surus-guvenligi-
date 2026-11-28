@@ -221,8 +221,10 @@ class Yol {
   seritDegistir(y) { this.seritHedef = clamp(this.seritHedef + y, 0, SERIT_SAYISI - 1); }
   onArac() {
     const a = [];
-    if (this.serit === EGO_SERIT) a.push([this.onX - this.egoX, this.onV, "lider"]);
-    this.diger.forEach((d, i) => { if (d[0] === this.serit && d[1] > -ARAC_BOY) a.push([d[1], d[2], i]); });
+    // Yalnızca ÖNDEKİ araçlar: burnu ego'nun burnunun önünde olanlar (rel > 0).
+    // Sollanan / yanda kalan araçlar (rel <= 0) artık "öndeki araç" sayılmaz.
+    if (this.serit === EGO_SERIT && this.onX - this.egoX > 0) a.push([this.onX - this.egoX, this.onV, "lider"]);
+    this.diger.forEach((d, i) => { if (d[0] === this.serit && d[1] > 0) a.push([d[1], d[2], i]); });
     return a.length ? a.reduce((m, x) => (x[0] < m[0] ? x : m)) : null;
   }
   aniFren(hedefKmh, sure) {
@@ -244,7 +246,12 @@ class Yol {
     }
     let fren = this.onFren > 0;
     if (fren) { this.onFren -= dt; if (this.onFren <= 0) this.onHedef = (this.otomatik ? 90 : rnd(80, 100)) / 3.6; }
-    this.onV = Yol.yaklas(this.onV, this.onHedef, fren, dt); this.onX += this.onV * dt;
+    this.onV = Yol.yaklas(this.onV, this.onHedef, fren, dt);
+    const liderRel = this.onX - this.egoX;
+    // sollanan lider araç arkadan ego'ya çarpmasın; çok geride kalınca ileride yeniden belirsin
+    if (this.serit === EGO_SERIT && liderRel > -25 && liderRel <= 0 && this.onV > this.egoV) this.onV = this.onHedef = this.egoV;
+    if (liderRel < -60) { this.onX = this.egoX + 130; this.onV = this.onHedef = rnd(22, 26); this.onFren = 0; }
+    this.onX += this.onV * dt;
     if (tus.gaz) this.hedefV = Math.min(140 / 3.6, this.hedefV + 8 * dt);
     if (tus.fren) { this.egoV = Math.max(0, this.egoV - 8 * dt); this.hedefV = this.egoV; }
     else this.egoV += clamp(this.hedefV - this.egoV, -2, 2) * dt;
@@ -254,7 +261,7 @@ class Yol {
       fren = d[4] > 0;
       if (fren) { d[4] -= dt; if (d[4] <= 0) d[3] = rnd(80, 100) / 3.6; }
       d[2] = Yol.yaklas(d[2], d[3], fren, dt);
-      if (d[0] === this.serit && d[1] > -25 && d[1] < -ARAC_BOY && d[2] > this.egoV) d[2] = d[3] = this.egoV;
+      if (d[0] === this.serit && d[1] > -25 && d[1] <= 0 && d[2] > this.egoV) d[2] = d[3] = this.egoV;
       d[1] += (d[2] - this.egoV) * dt;
       if (!(d[1] > -80 && d[1] < 160)) { const v = rnd(22, 32); d.splice(0, 5, pick([0, 2]), pick([-70, 150]), v, v, 0); }
     }

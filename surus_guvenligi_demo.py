@@ -387,10 +387,12 @@ class YolSimulasyonu:
         """Ego şeridindeki en yakın öndeki araç: (göreli konum m, hız m/s, kimlik) veya None."""
         serit = self.ego_serit
         adaylar = []
-        if serit == EGO_SERIT:
+        # Yalnızca ÖNDEKİ araçlar (burnu ego'nun burnunun önünde: göreli konum > 0).
+        # Sollanan / yanda kalan araçlar öndeki araç sayılmaz (eskiden negatif mesafe -> sahte çarpışma).
+        if serit == EGO_SERIT and self.on_x - self.ego_x > 0:
             adaylar.append((self.on_x - self.ego_x, self.on_v, "lider"))
         for i, a in enumerate(self.diger):
-            if a[0] == serit and a[1] > -ARAC_BOY_M:
+            if a[0] == serit and a[1] > 0:
                 adaylar.append((a[1], a[2], i))
         return min(adaylar, key=lambda t: t[0]) if adaylar else None
 
@@ -432,6 +434,14 @@ class YolSimulasyonu:
             if self.on_fren <= 0:
                 self.on_hedef_v = (90 if self.otomatik else random.uniform(80, 100)) / 3.6
         self.on_v = self._hiz_yaklas(self.on_v, self.on_hedef_v, fren, dt)
+        lider_rel = self.on_x - self.ego_x
+        # sollanan lider araç arkadan ego'ya çarpmasın; çok geride kalınca ileride yeniden belirsin
+        if self.ego_serit == EGO_SERIT and -25 < lider_rel <= 0 and self.on_v > self.ego_v:
+            self.on_v = self.on_hedef_v = self.ego_v
+        if lider_rel < -60:
+            self.on_x = self.ego_x + 130
+            self.on_v = self.on_hedef_v = random.uniform(22, 26)
+            self.on_fren = 0.0
         self.on_x += self.on_v * dt
 
         # --- Ego araç (sürücü) ---
@@ -457,7 +467,7 @@ class YolSimulasyonu:
                     a[3] = random.uniform(80, 100) / 3.6
             a[2] = self._hiz_yaklas(a[2], a[3], fren, dt)
             # Ego'nun şeridinde arkadan gelen araç ego'ya çarpmasın, yavaşlasın
-            if a[0] == self.ego_serit and -25 < a[1] < -ARAC_BOY_M and a[2] > self.ego_v:
+            if a[0] == self.ego_serit and -25 < a[1] <= 0 and a[2] > self.ego_v:
                 a[2] = a[3] = self.ego_v
             a[1] += (a[2] - self.ego_v) * dt
             if not -80 < a[1] < 160:
