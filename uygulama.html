@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sürüş Güvenliği Erken Uyarı</title>
+<style>
+  :root {
+    --bg: #0F141D; --panel: #161C27; --panel2: #1D2533; --line: #2A3445; --ink: #EBEEF2; --soft: #9AA3B2;
+    --green: #40C070; --yellow: #F0C440; --orange: #F58C32; --red: #E63C3C; --blue: #468CF0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1320px; margin: 0 auto; padding: 16px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  h1 { font-size: 20px; margin: 0; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
+  @media (max-width: 1000px) { .wrap { grid-template-columns: 1fr; } }
+  canvas { width: 100%; height: auto; display: block; border-radius: 12px; background: #222; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .ttl { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--soft); margin: 0 0 8px; }
+  .vid { position: relative; aspect-ratio: 4/3; background: #000; border-radius: 8px; overflow: hidden; }
+  .vid video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  .vid .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; color: var(--soft); }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-variant-numeric: tabular-nums; margin-top: 10px; }
+  .kv span { color: var(--soft); } .kv b { font-weight: 600; text-align: right; }
+  .score { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .score .bar { flex: 1; height: 12px; background: var(--panel2); border-radius: 6px; overflow: hidden; }
+  .score .bar div { height: 100%; width: 100%; background: var(--green); }
+  .score b { font-size: 20px; min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+  .level { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+  .badge { padding: 6px 14px; border-radius: 8px; font-weight: 800; color: #11151C; min-width: 96px; text-align: center; }
+  .counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; text-align: center; }
+  .counts div { background: var(--panel2); border-radius: 8px; padding: 8px 4px; }
+  .counts b { display: block; font-size: 22px; } .counts span { font-size: 12px; color: var(--soft); }
+  button, select { font: inherit; color: var(--ink); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .keys { color: var(--soft); font-size: 13px; margin-top: 8px; }
+  kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: 12px ui-monospace, monospace; color: var(--ink); }
+  .start { position: fixed; inset: 0; background: rgba(10,13,19,.88); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
+  .start .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 24px; max-width: 560px; }
+  .start h2 { margin: 0 0 8px; }
+  .start p { color: var(--soft); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Sürüş Güvenliği ve Kaza Erken Uyarı Motoru</h1>
+    <div class="btns">
+      <select id="mod" aria-label="Mod">
+        <option value="kamera">Kamera modu</option>
+        <option value="klavye">Kamerasız (D / S tuşları)</option>
+        <option value="otomatik">Otomatik senaryo (sunum yedeği)</option>
+      </select>
+      <button id="btnFren">B · Ani fren</button>
+      <button id="btnKal">C · Kalibrasyon</button>
+      <button id="btnSifirla">R · Sıfırla</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div>
+      <canvas id="yol" width="760" height="720" aria-label="Yol simülasyonu"></canvas>
+      <p class="keys"><kbd>↑</kbd>/<kbd>↓</kbd> veya <kbd>Boşluk</kbd> gaz/fren · <kbd>←</kbd>/<kbd>→</kbd> şerit · <kbd>B</kbd> öndeki araç ani fren · <kbd>D</kbd> basılı: yola bakmıyor · <kbd>S</kbd> basılı: gözler kapalı · <kbd>C</kbd> kalibrasyon · <kbd>R</kbd> sıfırla</p>
+    </div>
+    <div>
+      <section class="panel">
+        <p class="ttl">Sürücü izleme · <span id="kaynak">kamera</span></p>
+        <div class="vid"><video id="video" playsinline muted></video><div class="msg" id="vidMsg">Kamera kapalı</div></div>
+        <div class="kv">
+          <span>EAR (göz açıklığı)</span><b id="vEar">–</b>
+          <span>Göz kapalı süresi</span><b id="vGoz">–</b>
+          <span>Baş yönü (yaw / pitch)</span><b id="vBas">–</b>
+          <span>Yola bakmama süresi</span><b id="vBak">–</b>
+          <span>PERCLOS (30 sn)</span><b id="vPer">–</b>
+        </div>
+        <div class="score"><span>Dikkat skoru</span><div class="bar"><div id="skorBar"></div></div><b id="skor">1.00</b></div>
+        <p class="keys" id="kalMsg"></p>
+      </section>
+      <section class="panel">
+        <p class="ttl">Füzyon karar motoru</p>
+        <p class="keys" style="margin-top:0">Uyarlanmış TTC eşiği: <b id="esik">2.5 sn</b> (dikkatli 2.5 · dikkatsiz 4.0)</p>
+        <div class="level"><div class="badge" id="badge">NORMAL</div><b id="mesaj">Risk yok</b></div>
+        <p class="ttl" style="margin-top:14px">Sesli alarm sayısı (bu oturum)</p>
+        <div class="counts">
+          <div><b id="cF">0</b><span>Füzyon</span></div>
+          <div><b id="cY">0</b><span>Sadece yol</span></div>
+          <div><b id="cS">0</b><span>Sadece sürücü</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="start" id="start">
+  <div class="box">
+    <h2>Demo</h2>
+    <p>Kamera sürücüyü izler, simülasyon öndeki aracın mesafesini ve çarpışmaya kalan süreyi (TTC) üretir. Füzyon motoru ikisini birleştirir ve alarmı yalnızca gerçek risk olduğunda verir.</p>
+    <p>Kamera modunda ilk 2 saniye <b>düz bakın, gözleriniz açık</b>: sistem eşikleri size göre ayarlar. Video hiçbir yere gönderilmez.</p>
+    <div class="btns" style="margin-top:12px">
+      <button class="primary" data-m="kamera">Kamerayla başlat</button>
+      <button data-m="klavye">Kamerasız başlat</button>
+      <button data-m="otomatik">Otomatik senaryo</button>
+    </div>
+    <p id="startMsg" style="color: var(--red)"></p>
+  </div>
+</div>
+
+<script type="module">
+// ======================= Sabitler (surus_guvenligi_demo.py ile aynı) =======================
+const PPM = 6.0, ARAC_BOY = 4.5, SERIT_SAYISI = 3, EGO_SERIT = 1;
+const SOL_GOZ = [33,160,158,133,153,144], SAG_GOZ = [362,385,387,263,373,380], AGIZ = [61,291,13,14];
+const BURUN = 1, SOL_YANAK = 234, SAG_YANAK = 454, ALIN = 10, CENE = 152;
+const MP = "0.10.14";
+const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const RENK = ["#40C070", "#F0C440", "#F58C32", "#E63C3C"];
+const AD = ["NORMAL", "BİLGİ", "UYARI", "ACİL"];
+const MESAJ = ["Risk yok", "Dikkatiniz dağıldı - yola bakın", "Öndeki araca yaklaşıyorsunuz", "FREN YAPIN!  ÇARPIŞMA RİSKİ"];
+const SENARYOLAR = [[0, "Senaryo 1/3: Sürücü dikkatsiz, yol güvenli → sadece hafif BİLGİ"],
+                    [9, "Senaryo 2/3: Sürücü dikkatli, öndeki araç fren yapıyor → UYARI"],
+                    [18, "Senaryo 3/3: Sürücü dikkatsiz + ani fren → ERKEN ACİL alarm"]];
+const DONGU = 30;
+const $ = (id) => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const uz = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const medyan = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m-1] + s[m]) / 2; };
+
+// ======================= 1) Sürücü izleme =======================
+class Surucu {
+  constructor() { this.landmarker = null; this.video = $("video"); this.mod = "klavye"; this.sifirla(); }
+  sifirla() {
+    this.ear = 0.3; this.mar = 0; this.yaw = 0; this.pitch = 0; this.yuz = false;
+    this.goz = 0; this.bak = 0; this.yuzYok = 0; this.esneme = 0; this.perclos = []; this.dikkat = 1;
+    this.zGoz = 0; this.zBak = 0; this.kalibrasyonuSifirla();
+  }
+  kalibrasyonuSifirla() { this.kal = []; this.kalBitti = false; this.esik = 0.21; this.yaw0 = 0; this.pitch0 = 0; }
+  async kameraAc() {
+    const vision = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP}/vision_bundle.mjs`);
+    const fs = await vision.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP}/wasm`);
+    this.landmarker = await vision.FaceLandmarker.createFromOptions(fs, {
+      baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" }, runningMode: "VIDEO", numFaces: 1,
+      minFaceDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+    this.akis = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    this.video.srcObject = this.akis; await this.video.play();
+    this.mod = "kamera"; this.sonVt = -1; this.sonTs = -1;
+  }
+  kameraKapat() { if (this.akis) this.akis.getTracks().forEach((t) => t.stop()); this.akis = null; this.mod = "klavye"; }
+  guncelle(dt, t, tus) {
+    if (this.mod === "kamera") this._kamera(dt); else this._klavye(tus);
+    this.zGoz = tus.goz ? this.zGoz + dt : 0; this.zBak = tus.bak ? this.zBak + dt : 0;
+    this.goz = Math.max(this.goz, this.zGoz); this.bak = Math.max(this.bak, this.zBak);
+    this.perclos.push([t, this.goz > 0 ? 1 : 0]);
+    while (this.perclos.length && this.perclos[0][0] < t - 30) this.perclos.shift();
+    this.dikkat = this._skor();
+  }
+  _klavye(tus) { this.yuz = true; this.ear = tus.goz ? 0.08 : 0.30; this.mar = 0.05; this.yaw = tus.bak ? 45 : 0; this.pitch = 0; this.goz = 0; this.bak = 0; }
+  _kamera(dt) {
+    const v = this.video;
+    if (v.readyState < 2) return;
+    if (v.currentTime === this.sonVt) { // yeni kare yok: süreleri yine de ilerlet
+      if (this.yuz) { this.goz = this.ear < this.esik ? this.goz + dt : 0; this.bak = this._bakmiyor() ? this.bak + dt : 0; this.esneme = this.mar > 0.6 ? this.esneme + dt : 0; }
+      else { this.yuzYok += dt; this.bak = this.yuzYok; }
+      return;
+    }
+    this.sonVt = v.currentTime;
+    const ts = Math.max(this.sonTs + 1, Math.round(performance.now())); this.sonTs = ts;
+    const s = this.landmarker.detectForVideo(v, ts);
+    this.yuz = !!(s.faceLandmarks && s.faceLandmarks.length);
+    if (!this.yuz) { this.yuzYok += dt; this.goz = 0; this.bak = this.yuzYok; return; }
+    this.yuzYok = 0;
+    const w = v.videoWidth, h = v.videoHeight;
+    const n = s.faceLandmarks[0].map((p) => [(1 - p.x) * w, p.y * h]);
+    const e6 = (p) => (uz(p[1], p[5]) + uz(p[2], p[4])) / (2 * uz(p[0], p[3]) + 1e-6);
+    this.ear = (e6(SOL_GOZ.map((i) => n[i])) + e6(SAG_GOZ.map((i) => n[i]))) / 2;
+    const m = AGIZ.map((i) => n[i]); this.mar = uz(m[2], m[3]) / (uz(m[0], m[1]) + 1e-6);
+    const yatay = clamp((n[BURUN][0] - n[SOL_YANAK][0]) / (n[SAG_YANAK][0] - n[SOL_YANAK][0] + 1e-6), 0, 1);
+    const dikey = clamp((n[BURUN][1] - n[ALIN][1]) / (n[CENE][1] - n[ALIN][1] + 1e-6), 0, 1);
+    const yaw = (yatay - 0.5) * 180, pitch = (dikey - 0.55) * 180;
+    if (!this.kalBitti) {
+      this.kal.push([this.ear, yaw, pitch]);
+      if (this.kal.length >= 60) {
+        this.esik = Math.max(0.12, 0.72 * medyan(this.kal.map((k) => k[0])));
+        this.yaw0 = medyan(this.kal.map((k) => k[1])); this.pitch0 = medyan(this.kal.map((k) => k[2]));
+        this.kalBitti = true;
+      }
+    }
+    this.yaw = yaw - this.yaw0; this.pitch = pitch - this.pitch0;
+    this.goz = this.ear < this.esik ? this.goz + dt : 0;
+    this.bak = this._bakmiyor() ? this.bak + dt : 0;
+    this.esneme = this.mar > 0.6 ? this.esneme + dt : 0;
+  }
+  _bakmiyor() { return Math.abs(this.yaw) > 25 || Math.abs(this.pitch) > 20; }
+  _skor() {
+    const cG = clamp((this.goz - 0.4) / 1.2, 0, 1), cB = clamp((this.bak - 0.5) / 1.5, 0, 1);
+    const per = this.perclos.length ? this.perclos.reduce((s, p) => s + p[1], 0) / this.perclos.length : 0;
+    const cP = clamp((per - 0.15) / 0.25, 0, 1), cE = this.esneme > 1.0 ? 0.3 : 0;
+    return Math.max(0, 1 - Math.max(cG, cB, 0.6 * cP + cE));
+  }
+  get perclosOran() { return this.perclos.length ? this.perclos.reduce((s, p) => s + p[1], 0) / this.perclos.length : 0; }
+}
+
+// ======================= 2) Yol simülasyonu =======================
+class Yol {
+  constructor(otomatik) { this.otomatik = otomatik; this.sifirla(); }
+  sifirla() {
+    this.egoX = 0; this.egoV = 90 / 3.6; this.hedefV = this.egoV; this.seritHedef = EGO_SERIT; this.yan = EGO_SERIT;
+    this.onX = 45; this.onV = 90 / 3.6; this.onHedef = this.onV; this.onFren = 0; this.sonraki = rnd(8, 14);
+    this.carpisma = false; this.kayma = 0;
+    this.diger = Array.from({ length: 5 }, () => { const v = rnd(22, 30); return [pick([0, 2]), rnd(-60, 120), v, v, 0]; });
+  }
+  get serit() { return Math.round(this.yan); }
+  seritDegistir(y) { this.seritHedef = clamp(this.seritHedef + y, 0, SERIT_SAYISI - 1); }
+  onArac() {
+    const a = [];
+    if (this.serit === EGO_SERIT) a.push([this.onX - this.egoX, this.onV, "lider"]);
+    this.diger.forEach((d, i) => { if (d[0] === this.serit && d[1] > -ARAC_BOY) a.push([d[1], d[2], i]); });
+    return a.length ? a.reduce((m, x) => (x[0] < m[0] ? x : m)) : null;
+  }
+  aniFren(hedefKmh, sure) {
+    sure = sure ?? rnd(2, 3); const hedef = (hedefKmh ?? rnd(25, 45)) / 3.6;
+    const on = this.onArac();
+    if (on && on[2] !== "lider") { const d = this.diger[on[2]]; d[3] = hedef; d[4] = sure; return; }
+    this.onFren = sure; this.onHedef = hedef;
+  }
+  static yaklas(v, h, fren, dt) {
+    if (fren && v > h) return Math.max(0, v - 7 * dt);
+    if (Math.abs(v - h) < 0.3) return v;
+    return v + (v < h ? 1.5 : -1.0) * dt;
+  }
+  guncelle(dt, tus) {
+    if (this.carpisma) return;
+    if (!this.otomatik) {
+      this.sonraki -= dt;
+      if (this.sonraki <= 0) { this.onFren = rnd(2, 3); this.onHedef = rnd(25, 45) / 3.6; this.sonraki = rnd(12, 20); }
+    }
+    let fren = this.onFren > 0;
+    if (fren) { this.onFren -= dt; if (this.onFren <= 0) this.onHedef = (this.otomatik ? 90 : rnd(80, 100)) / 3.6; }
+    this.onV = Yol.yaklas(this.onV, this.onHedef, fren, dt); this.onX += this.onV * dt;
+    if (tus.gaz) this.hedefV = Math.min(140 / 3.6, this.hedefV + 8 * dt);
+    if (tus.fren) { this.egoV = Math.max(0, this.egoV - 8 * dt); this.hedefV = this.egoV; }
+    else this.egoV += clamp(this.hedefV - this.egoV, -2, 2) * dt;
+    this.egoX += this.egoV * dt;
+    this.yan += clamp(this.seritHedef - this.yan, -2.5 * dt, 2.5 * dt);
+    for (const d of this.diger) {
+      fren = d[4] > 0;
+      if (fren) { d[4] -= dt; if (d[4] <= 0) d[3] = rnd(80, 100) / 3.6; }
+      d[2] = Yol.yaklas(d[2], d[3], fren, dt);
+      if (d[0] === this.serit && d[1] > -25 && d[1] < -ARAC_BOY && d[2] > this.egoV) d[2] = d[3] = this.egoV;
+      d[1] += (d[2] - this.egoV) * dt;
+      if (!(d[1] > -80 && d[1] < 160)) { const v = rnd(22, 32); d.splice(0, 5, pick([0, 2]), pick([-70, 150]), v, v, 0); }
+    }
+    this.kayma = (this.kayma + this.egoV * dt) % 12;
+    if (this.mesafe <= 0) this.carpisma = true;
+  }
+  get mesafe() { const o = this.onArac(); return o ? o[0] - ARAC_BOY : Infinity; }
+  get onHiz() { const o = this.onArac(); return o ? o[1] : null; }
+  get yaklasma() { const o = this.onArac(); return o ? this.egoV - o[1] : 0; }
+  get ttc() { return this.yaklasma <= 0.05 || !isFinite(this.mesafe) ? Infinity : Math.max(0, this.mesafe) / this.yaklasma; }
+  get takip() { return this.egoV < 0.5 || !isFinite(this.mesafe) ? Infinity : Math.max(0, this.mesafe) / this.egoV; }
+}
+
+// ======================= 3) Füzyon motoru =======================
+class Fuzyon {
+  constructor() { this.seviye = 0; this.mesaj = MESAJ[0]; this.esik = 2.5; this.sayac = { f: 0, y: 0, s: 0 }; this.onceki = { f: false, y: false, s: false }; }
+  karar(dikkat, sim, sr) {
+    const ttc = sim.ttc;
+    this.esik = 2.5 + 1.5 * (1 - dikkat);
+    const dikkatsiz = dikkat < 0.5, riskli = ttc < this.esik || sim.takip < 0.6;
+    const uyku = sr.goz >= 1.5, uzunBak = sr.bak >= 3.0;
+    let s, m = null;
+    if (ttc < 1.5) s = 3;
+    else if (riskli && dikkatsiz) s = 3;
+    else if (uyku) { s = 3; m = "UYANIN!  Gözleriniz kapalı"; }
+    else if (riskli) s = 2;
+    else if (uzunBak) { s = 2; m = "Yola bakın! (3 sn'dir bakmıyorsunuz)"; }
+    else if (dikkatsiz) s = 1;
+    else s = 0;
+    this.seviye = s; this.mesaj = m || MESAJ[s];
+    const d = { f: s >= 2, y: ttc < 4.0, s: dikkatsiz };
+    for (const k in d) { if (d[k] && !this.onceki[k]) this.sayac[k]++; this.onceki[k] = d[k]; }
+    return s;
+  }
+}
+
+// ======================= 4) Ses =======================
+let ac = null, sonBip = 0, oncekiSeviye = 0;
+function ton(frek, sure, hacim, sonum) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.frequency.value = frek; g.gain.setValueAtTime(hacim, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + (sonum ? sure : sure * 1.02));
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + sure + 0.02);
+}
+function ses(s, now) {
+  if (s === 1 && oncekiSeviye === 0) ton(660, 0.15, 0.25, true);
+  const aralik = { 3: 0.25, 2: 0.7 }[s];
+  if (aralik && now - sonBip > aralik) { ton(1200, 0.15, 0.3, false); sonBip = now; }
+  oncekiSeviye = s;
+}
+
+// ======================= 5) Uygulama =======================
+const surucu = new Surucu();
+let mod = "klavye", sim = new Yol(false), motor = new Fuzyon(), gecen = 0, carpSure = 0, sonZaman = 0, calisiyor = false;
+const basili = new Set();
+
+function sifirla() { sim.sifirla(); motor = new Fuzyon(); surucu.perclos = []; carpSure = 0; }
+
+async function baslat(m) {
+  $("startMsg").textContent = "";
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch { ac = null; }
+  if (m === "kamera" && surucu.mod !== "kamera") {
+    $("startMsg").textContent = "Yüz modeli ve kamera açılıyor…";
+    try { await surucu.kameraAc(); }
+    catch (e) {
+      $("startMsg").textContent = "Kamera açılamadı (" + (e && e.message ? e.message : e) + "). Sayfayı ayrı sekmede açın ve kamera iznini verin, ya da kamerasız başlatın.";
+      return;
+    }
+  }
+  if (m !== "kamera") surucu.kameraKapat();
+  mod = m; $("mod").value = m;
+  sim = new Yol(m === "otomatik"); motor = new Fuzyon(); surucu.sifirla(); gecen = 0;
+  $("start").classList.add("hidden");
+  $("kaynak").textContent = m === "kamera" ? "kamera" : m === "otomatik" ? "otomatik senaryo" : "klavye (simüle)";
+  $("vidMsg").textContent = m === "kamera" ? "" : "Kamerasız mod: D / S tuşlarıyla sürücüyü simüle edin";
+  $("vidMsg").classList.toggle("hidden", m === "kamera");
+  if (!calisiyor) { calisiyor = true; requestAnimationFrame(dongu); }
+}
+document.querySelectorAll("#start button").forEach((b) => b.addEventListener("click", () => baslat(b.dataset.m)));
+$("mod").addEventListener("change", (e) => baslat(e.target.value));
+$("btnFren").addEventListener("click", () => sim.aniFren());
+$("btnKal").addEventListener("click", () => surucu.kalibrasyonuSifirla());
+$("btnSifirla").addEventListener("click", sifirla);
+
+addEventListener("keydown", (e) => {
+  if (e.target.tagName === "SELECT") return;
+  const k = e.key.toLowerCase();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
+  if (e.repeat) { basili.add(k); return; }
+  basili.add(k);
+  if (k === "arrowleft" || k === "a") sim.seritDegistir(-1);
+  else if (k === "arrowright") sim.seritDegistir(1);
+  else if (k === "b") sim.aniFren();
+  else if (k === "c") surucu.kalibrasyonuSifirla();
+  else if (k === "r" || (sim.carpisma && (k === "enter" || k === " "))) sifirla();
+});
+addEventListener("keyup", (e) => basili.delete(e.key.toLowerCase()));
+addEventListener("blur", () => basili.clear());
+$("yol").addEventListener("click", () => { if (sim.carpisma) sifirla(); });
+
+function otomatikSenaryo(t, tus, dt) {
+  const d = t % DONGU;
+  for (const [bas] of SENARYOLAR) if (d >= bas && d < bas + dt && t > dt) { sim.sifirla(); surucu.perclos = []; }
+  if (d >= 3 && d < 5.8) tus.bak = true;
+  if (d >= 10 && d < 10 + dt) sim.aniFren(35, 2.5);
+  if (d >= 12 && d < 13.4) tus.fren = true;
+  if (d >= 19 && d < 23) tus.bak = true;
+  if (d >= 20 && d < 20 + dt) sim.aniFren(35, 2.5);
+  if (d >= 21.6 && d < 23) tus.fren = true;
+}
+
+function dongu(zaman) {
+  const dt = sonZaman ? Math.min(0.1, (zaman - sonZaman) / 1000) : 1 / 60;
+  sonZaman = zaman; gecen += dt;
+  const tus = { gaz: basili.has("arrowup"), fren: basili.has("arrowdown") || basili.has(" "), bak: basili.has("d"), goz: basili.has("s") };
+  if (mod === "otomatik") otomatikSenaryo(gecen, tus, dt);
+  if (sim.carpisma) { carpSure += dt; if (carpSure > 3) sifirla(); } else carpSure = 0;
+  surucu.guncelle(dt, gecen, tus);
+  sim.guncelle(dt, tus);
+  const s = motor.karar(surucu.dikkat, sim, surucu);
+  ses(s, zaman / 1000);
+  ciz(s); panel(s);
+  requestAnimationFrame(dongu);
+}
+
+// ======================= 6) Çizim =======================
+const cv = $("yol"), g = cv.getContext("2d");
+const W = cv.width, H = cv.height, YOL_G = 360, YOL_X = (W - YOL_G) / 2, SERIT_G = YOL_G / SERIT_SAYISI, EGO_Y = H - 150;
+function seritX(s) { return YOL_X + SERIT_G * (s + 0.5); }
+function arac(x, yUst, renk, ego, fren) {
+  const w = 30, h = ARAC_BOY * PPM * 1.6;
+  g.fillStyle = renk; yuvarlak(x - w / 2, yUst, w, h, 8); g.fill();
+  g.fillStyle = "#1A2030"; yuvarlak(x - w / 2 + 5, yUst + (ego ? 8 : h - 22), w - 10, 12, 4); g.fill();
+  if (fren) { g.fillStyle = "#FF3B3B"; g.fillRect(x - w / 2 + 2, yUst + h - 4, 8, 4); g.fillRect(x + w / 2 - 10, yUst + h - 4, 8, 4); }
+}
+function yuvarlak(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function kutu(x, y, w, h, renk) { g.fillStyle = renk; yuvarlak(x, y, w, h, 10); g.fill(); }
+function yazi(t, x, y, boy, renk, hiza = "left", kalin = false) { g.font = `${kalin ? "700 " : ""}${boy}px system-ui, sans-serif`; g.fillStyle = renk; g.textAlign = hiza; g.fillText(t, x, y); }
+
+function ciz(s) {
+  g.fillStyle = "#224A2E"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#30333A"; g.fillRect(YOL_X, 0, YOL_G, H);
+  g.fillStyle = "#EBEEF2"; g.fillRect(YOL_X - 4, 0, 4, H); g.fillRect(YOL_X + YOL_G, 0, 4, H);
+  g.fillStyle = "#C8CCD4";
+  for (let i = 1; i < SERIT_SAYISI; i++) {
+    const x = YOL_X + SERIT_G * i - 2;
+    for (let y = -72 + (sim.kayma * PPM) % 72; y < H; y += 72) g.fillRect(x, y, 4, 36);
+  }
+  const egoX = YOL_X + SERIT_G * (sim.yan + 0.5);
+  const lider = sim.onX - sim.egoX;
+  arac(seritX(EGO_SERIT), EGO_Y - (lider - ARAC_BOY) * PPM * 1.6 - ARAC_BOY * PPM * 1.6, "#D8DCE2", false, sim.onFren > 0);
+  for (const d of sim.diger) arac(seritX(d[0]), EGO_Y - (d[1] - ARAC_BOY) * PPM * 1.6 - ARAC_BOY * PPM * 1.6, "#9AA1AD", false, d[4] > 0);
+  arac(egoX, EGO_Y, "#468CF0", true, false);
+  const m = sim.mesafe;
+  if (isFinite(m) && m < 110) {
+    const yOn = EGO_Y - m * PPM * 1.6;
+    g.fillStyle = RENK[s]; g.fillRect(egoX + 26, yOn, 3, EGO_Y - yOn);
+    yazi(`${m.toFixed(1)} m`, egoX + 36, (yOn + EGO_Y) / 2, 22, RENK[s], "left", true);
+  }
+  // HUD
+  kutu(16, 16, 230, 132, "rgba(0,0,0,.72)");
+  yazi("YOL VERİSİ (simülasyon)", 28, 40, 15, "#9AA3B2", "left", true);
+  const on = sim.onHiz, ttc = sim.ttc, tk = sim.takip;
+  yazi(`Hızınız: ${(sim.egoV * 3.6).toFixed(0)} km/s`, 28, 66, 17, "#EBEEF2");
+  yazi(`Öndeki: ${on == null ? "–" : (on * 3.6).toFixed(0) + " km/s"}`, 28, 90, 17, "#EBEEF2");
+  yazi(`TTC: ${isFinite(ttc) ? ttc.toFixed(1) + " sn" : "∞"}`, 28, 114, 17, ttc < motor.esik ? RENK[Math.max(2, s)] : "#EBEEF2");
+  yazi(`Takip süresi: ${isFinite(tk) ? tk.toFixed(1) + " sn" : "∞"}`, 28, 138, 17, "#EBEEF2");
+  if (mod === "otomatik") {
+    const d = gecen % DONGU, metin = SENARYOLAR.filter(([b]) => d >= b).pop()[1];
+    g.font = "700 15px system-ui, sans-serif"; const w = g.measureText(metin).width + 24;
+    kutu(W - w - 16, 16, w, 34, "rgba(0,0,0,.72)"); yazi(metin, W - w - 4, 38, 15, "#EBEEF2", "left", true);
+  }
+  if (s > 0) {
+    kutu(40, H - 84, W - 80, 60, RENK[s]);
+    yazi(motor.mesaj, W / 2, H - 44, 28, "#11151C", "center", true);
+  }
+  if (s === 3) { g.strokeStyle = RENK[3]; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10); }
+  if (sim.carpisma) {
+    g.fillStyle = "rgba(0,0,0,.65)"; g.fillRect(0, 0, W, H);
+    yazi("ÇARPIŞMA!", W / 2, H / 2 - 10, 56, RENK[3], "center", true);
+    yazi("3 sn sonra yeniden başlar (veya tıklayın / R)", W / 2, H / 2 + 30, 18, "#EBEEF2", "center");
+  }
+}
+
+function panel(s) {
+  const sr = surucu;
+  $("vEar").textContent = sr.yuz ? `${sr.ear.toFixed(2)}  (eşik ${sr.esik.toFixed(2)})` : "yüz yok";
+  $("vGoz").textContent = `${sr.goz.toFixed(1)} sn`;
+  $("vBas").textContent = sr.yuz ? `${sr.yaw.toFixed(0)}° / ${sr.pitch.toFixed(0)}°` + (sr._bakmiyor() ? "  · yola bakmıyor" : "") : "–";
+  $("vBak").textContent = `${sr.bak.toFixed(1)} sn`;
+  $("vPer").textContent = `%${Math.round(100 * sr.perclosOran)}`;
+  const d = sr.dikkat, renk = d > 0.7 ? RENK[0] : d > 0.4 ? RENK[1] : RENK[3];
+  $("skor").textContent = d.toFixed(2); $("skor").style.color = renk;
+  $("skorBar").style.width = (100 * d) + "%"; $("skorBar").style.background = renk;
+  $("kalMsg").textContent = sr.mod === "kamera" ? (sr.kalBitti ? `Kalibre edildi (EAR eşik = ${sr.esik.toFixed(2)}). Gerekirse C ile yenileyin.` : "Kalibrasyon: 2 sn düz bakın, gözler açık…") : "";
+  $("esik").textContent = `${motor.esik.toFixed(1)} sn`;
+  $("badge").textContent = AD[s]; $("badge").style.background = RENK[s];
+  $("mesaj").textContent = motor.mesaj;
+  $("cF").textContent = motor.sayac.f; $("cY").textContent = motor.sayac.y; $("cS").textContent = motor.sayac.s;
+}
+ciz(0); panel(0);
+</script>
+</body>
+</html>
