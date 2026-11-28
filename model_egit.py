@@ -83,6 +83,28 @@ def pencerelere_bol(bloklar):
     return np.array(X), np.array(y), np.array(kisi), np.array(blok_no), np.array(aralik)
 
 
+def katlari_olustur(kisi, blok_no, aralik):
+    """Çapraz doğrulama katlarını döndürür: (yöntem açıklaması, [(egitim_maske, test_maske), ...])."""
+    kisiler = sorted(set(kisi))
+    if len(kisiler) >= 2:
+        yontem = "Bir kişiyi dışarıda bırak (leave-one-person-out)"
+        return yontem, [(kisi != k, kisi == k) for k in kisiler]
+    # Her kayıt bloğu zamanca 5 dilime bölünür; k. katta her bloğun k. dilimi test edilir.
+    # Böylece her durum eğitimde de bulunur. Test pencereleriyle üst üste binen eğitim
+    # pencereleri atılır (pencereler 0.5 sn kaydığı için komşular örtüşür).
+    yontem = "Her kaydın zaman dilimlerine göre 5 katlı doğrulama (TEK KİŞİ: sonuç iyimser olabilir)"
+    bas, bit = aralik[:, 0], aralik[:, 1]
+    katlar = []
+    for d in range(5):
+        test = (bas >= d / 5) & (bas < (d + 1) / 5)
+        egitim = ~test
+        for b in np.unique(blok_no[test]):
+            tb = test & (blok_no == b)
+            egitim &= ~((blok_no == b) & (bit > bas[tb].min()) & (bas < bit[tb].max()))
+        katlar.append((egitim, test))
+    return yontem, katlar
+
+
 def yeni_model():
     return RandomForestClassifier(n_estimators=300, min_samples_leaf=2, class_weight="balanced",
                                   random_state=42, n_jobs=-1)
@@ -109,23 +131,7 @@ def main():
 
     # --- Çapraz doğrulama ---
     tahmin = np.empty(len(y), dtype=object)
-    if len(kisiler) >= 2:
-        yontem = "Bir kişiyi dışarıda bırak (leave-one-person-out)"
-        katlar = [(kisi != k, kisi == k) for k in kisiler]
-    else:
-        # Her kayıt bloğu zamanca 5 dilime bölünür; k. katta her bloğun k. dilimi test edilir.
-        # Böylece her durum eğitimde de bulunur. Test pencereleriyle üst üste binen eğitim
-        # pencereleri atılır (pencereler 0.5 sn kaydığı için komşular örtüşür).
-        yontem = "Her kaydın zaman dilimlerine göre 5 katlı doğrulama (TEK KİŞİ: sonuç iyimser olabilir)"
-        bas, bit = aralik[:, 0], aralik[:, 1]
-        katlar = []
-        for d in range(5):
-            test = (bas >= d / 5) & (bas < (d + 1) / 5)
-            egitim = ~test
-            for b in np.unique(blok_no[test]):
-                tb = test & (blok_no == b)
-                egitim &= ~((blok_no == b) & (bit > bas[tb].min()) & (bas < bit[tb].max()))
-            katlar.append((egitim, test))
+    yontem, katlar = katlari_olustur(kisi, blok_no, aralik)
     for egitim, test in katlar:
         if len(set(y[egitim])) < 2 or test.sum() == 0:
             tahmin[test] = [kural_tahmini(x) for x in X[test]]

@@ -1,0 +1,25 @@
+Yöntem: Her kaydın zaman dilimlerine göre 5 katlı doğrulama (TEK KİŞİ: sonuç iyimser olabilir)
+Pencere: 105  |  kare (yüz görünen): 1389
+Sınıf dağılımı (pencere): Dikkatli=35, Dikkati dağınık=35, Uykulu=35
+Sınıf dağılımı (kare): Dikkatli=463, Dikkati dağınık=463, Uykulu=463
+
+Model                       Acc   Prec    Rec     F1    AUC
+Rule-based (baseline)     0.886  0.904  0.886  0.887  0.914
+Logistic Regression       0.905  0.905  0.905  0.904  0.980
+k-NN (k=5)                0.867  0.867  0.867  0.866  0.957
+SVM (RBF)                 0.914  0.915  0.914  0.915  0.968
+Decision Tree             0.848  0.849  0.848  0.848  0.886
+Random Forest             0.924  0.925  0.924  0.924  0.977
+Gradient Boosting         0.819  0.816  0.819  0.813  0.941
+
+Random Forest özellik önemi (ilk 10):
+  yaw_std               0.163
+  yaw_abs_max           0.143
+  yaw_abs_ort           0.109
+  pitch_std             0.099
+  en_uzun_kapali_sn     0.092
+  ort_kirpma_sn         0.072
+  ear_ort               0.072
+  pitch_min             0.052
+  goz_kapali_orani      0.049
+  en_uzun_bakmama_sn    0.035
