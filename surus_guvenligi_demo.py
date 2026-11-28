@@ -134,6 +134,10 @@ def bas_yonu(nokta):
     alin, cene = nokta[ALIN], nokta[CENE]
     yatay = (burun[0] - sol[0]) / (sag[0] - sol[0] + 1e-6)      # 0.5 = karşıya bakıyor
     dikey = (burun[1] - alin[1]) / (cene[1] - alin[1] + 1e-6)   # ~0.55 = düz
+    # Baş çok döndüğünde burun yanak noktasının dışına çıkar ve oran 0-1 dışına taşar
+    # (eskiden ±180°'yi aşan değerler üretiyordu). Oranı sınırlayarak açıyı ~±90°'de tut.
+    yatay = min(1.0, max(0.0, yatay))
+    dikey = min(1.0, max(0.0, dikey))
     yaw = (yatay - 0.5) * 180.0
     pitch = (dikey - 0.55) * 180.0
     return yaw, pitch

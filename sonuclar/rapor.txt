@@ -23,11 +23,11 @@ Karışıklık matrisi (satır = gerçek, sütun = tahmin):
           Uykulu                 0               3              32
 
 En önemli 8 özellik:
-  yaw_std                0.163
-  yaw_abs_max            0.143
-  yaw_abs_ort            0.109
-  pitch_std              0.099
-  en_uzun_kapali_sn      0.092
-  ort_kirpma_sn          0.072
-  ear_ort                0.072
-  pitch_min              0.052
+  yaw_abs_max            0.157
+  yaw_abs_ort            0.133
+  pitch_std              0.104
+  ear_ort                0.093
+  en_uzun_kapali_sn      0.091
+  ort_kirpma_sn          0.071
+  pitch_min              0.069
+  yaw_std                0.053
