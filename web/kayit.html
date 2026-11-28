@@ -123,7 +123,7 @@
   <section id="bitti" class="card hidden">
     <p class="big">Teşekkürler, kayıt tamamlandı.</p>
     <p id="ozet" class="muted"></p>
-    <p>CSV dosyası indirildi. İnmediyse aşağıdaki düğmeye basın. Dosyayı <b>adını değiştirmeden</b> ekibe gönderin.</p>
+    <p id="gonderimDurum">Kaydınız ekibe gönderiliyor…</p>
     <div class="row"><button id="indir">CSV dosyasını indir</button><button id="tekrar" class="ghost">Yeni kayıt</button></div>
   </section>
 
@@ -139,6 +139,9 @@ const BURUN = 1, SOL_YANAK = 234, SAG_YANAK = 454, ALIN = 10, CENE = 152;
 const KAL_ORNEK = 60;            // FPS*2 = 60 kare (Python ile aynı)
 const HAZIRLIK_SN = 6;
 const MP_SURUM = "0.10.14";
+// Kayıtların otomatik toplanacağı Google Apps Script adresi (apps_script/kayit_toplayici.gs).
+// Boş bırakılırsa CSV yalnızca katılımcının bilgisayarına iner.
+const KAYIT_URL = "";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 
 const ASAMALAR = {
@@ -344,7 +347,28 @@ function bitir() {
   $("ozet").textContent = `${dosyaAdi} · ${satirlar.length} kare (dikkatli ${sayim.dikkatli}, dağınık ${sayim.daginik}, uykulu ${sayim.uykulu}) · yüz bulunma %${Math.round(100 * yuzOrani)}`;
   $("kayit").classList.add("hidden");
   $("bitti").classList.remove("hidden");
-  indir();
+  gonder();
+}
+
+async function gonder() {
+  const durum = $("gonderimDurum");
+  if (!KAYIT_URL) {
+    durum.textContent = "CSV dosyası indirildi. Dosyayı adını değiştirmeden ekibe gönderin.";
+    return indir();
+  }
+  try {
+    // text/plain: tarayıcı ön kontrol (CORS preflight) isteği göndermesin
+    const r = await fetch(KAYIT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ dosya: dosyaAdi.replace(/\.csv$/, ""), csv: csvMetin }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.hata || "sunucu reddetti");
+    durum.textContent = "✓ Kaydınız ekibe otomatik olarak gönderildi. Başka bir şey yapmanıza gerek yok, pencereyi kapatabilirsiniz.";
+    durum.className = "ok";
+  } catch (e) {
+    durum.textContent = "Otomatik gönderim başarısız oldu (" + (e && e.message ? e.message : e) + "). CSV dosyası bilgisayarınıza indirildi; lütfen ekibe kendiniz gönderin.";
+    durum.className = "warn";
+    indir();
+  }
 }
 
 function indir() {

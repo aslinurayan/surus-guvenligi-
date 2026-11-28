@@ -121,9 +121,17 @@ python3 model_karsilastir.py
 - `model_karsilastir.py` ayrıca **veri setleri arası test** yapar: bir kaynak test için ayrılır, model diğer kaynaklarla eğitilir. Sonuç `sonuclar/karsilastirma/kaynaklar_arasi.csv` dosyasına yazılır.
 - Her sınıf en az iki kaynaktan gelir (dikkatli: hepsi, dağınık: DMD ve kendi, uykulu: RLDD ve kendi). Böylece model sınıf yerine veri setini öğrenmez.
 
-## Tarayıcıdan kayıt: `kayit.html`
+## Web sayfaları (`web/`)
 
-Kurulum gerektirmeyen kayıt sayfası. `veri_topla.py` ile aynı ölçümleri (EAR, MAR, baş açısı) aynı kalibrasyon kurallarıyla tarayıcıda hesaplar ve aynı CSV formatını indirir. Video kaydedilmez, hiçbir yere gönderilmez.
+- `web/kayit.html`: kurulum gerektirmeyen kayıt sayfası. `veri_topla.py` ile aynı ölçümleri (EAR, MAR, baş açısı) aynı kalibrasyon kurallarıyla tarayıcıda hesaplar ve aynı CSV formatını üretir. Video kaydedilmez.
+- `web/uygulama.html`: son uygulamanın tarayıcı sürümü (kamera, yol simülasyonu, füzyon motoru; kamera, klavye ve otomatik senaryo modları).
+- `netlify.toml`: Netlify yalnızca `web/` klasörünü yayınlar. Ana adres kayıt sayfasını, `/uygulama.html` uygulamayı açar. Netlify bu repoya bağlıysa dala yapılan her push siteyi kendiliğinden günceller.
 
-- Çevrimiçi bir adreste yayınlanınca (GitHub Pages, Netlify vb.) link olarak paylaşılabilir. Chrome veya Edge önerilir.
-- Katılımcının indirdiği `<ad>_<tarih>.csv` dosyası adı değiştirilmeden `veri/` klasörüne konur.
+### Kayıtların otomatik toplanması (Google Apps Script)
+
+Kayıt bitince sayfa CSV'yi bir Apps Script adresine gönderir. Script dosyayı Drive klasörüne kaydeder ve `GITHUB_TOKEN` tanımlıysa `veri/` klasörüne de ekler.
+
+1. Drive'da bir klasör açın. Linkindeki `/folders/` sonrasındaki kimliği kopyalayın.
+2. https://script.google.com → **Yeni proje**. `apps_script/kayit_toplayici.gs` içeriğini yapıştırın, `KLASOR_ID` değerini girin.
+3. (İsteğe bağlı) GitHub → Settings → Developer settings → **Fine-grained tokens**: yalnızca bu repo, **Contents: Read and write**. Apps Script'te **Proje Ayarları → Script Özellikleri** bölümüne `GITHUB_TOKEN` adıyla ekleyin. Token'ı koda yazmayın.
+4. **Dağıt → Yeni dağıtım → Web uygulaması**: "Şu kullanıcı olarak çalıştır: Ben", "Erişimi olanlar: Herkes". Çıkan `/exec` adresini `web/kayit.html` içindeki `KAYIT_URL` değerine yazın.
