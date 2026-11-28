@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Sunum Rehberi — Sürüş Güvenliği ve Kaza Erken Uyarı Motoru</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 18mm 17mm; }
+  :root { --ink: #1B2230; --soft: #4A5363; --line: #D9D5CC; --band: #F1EEE7; --blue: #2F6DB5; --navy: #1F4F86; --orange: #A9560A; }
+  * { box-sizing: border-box; }
+  body { font-family: Inter, "DejaVu Sans", sans-serif; color: var(--ink); font-size: 10.4pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 6pt; color: var(--navy); }
+  h2 { font-size: 16pt; color: var(--navy); margin: 0 0 8pt; padding-bottom: 4pt; border-bottom: 2px solid var(--navy); }
+  h3 { font-size: 12pt; margin: 14pt 0 4pt; color: var(--ink); }
+  h4 { font-size: 10.6pt; margin: 10pt 0 2pt; color: var(--blue); }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 16pt; }
+  li { margin-bottom: 2pt; }
+  .page { page-break-after: always; }
+  .cover { display: flex; flex-direction: column; justify-content: center; min-height: 240mm; }
+  .eyebrow { font-size: 9pt; font-weight: 700; letter-spacing: 1.5pt; text-transform: uppercase; color: var(--blue); margin-bottom: 8pt; }
+  .lead { font-size: 12pt; color: var(--soft); }
+  .note { background: #FFF6E5; border-left: 4px solid var(--orange); padding: 8pt 10pt; margin: 8pt 0; font-size: 9.8pt; }
+  .info { background: var(--band); border-left: 4px solid var(--blue); padding: 8pt 10pt; margin: 8pt 0; font-size: 9.8pt; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.6pt; }
+  th { background: var(--band); text-align: left; padding: 5pt 6pt; border-bottom: 1px solid var(--line); }
+  td { padding: 5pt 6pt; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .slide { border: 1px solid var(--line); border-radius: 6pt; padding: 8pt 10pt; margin: 0 0 8pt; page-break-inside: avoid; }
+  .slide .hdr { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4pt; }
+  .slide .hdr span { color: var(--soft); font-weight: 600; font-size: 9pt; }
+  .say { font-style: normal; color: var(--ink); }
+  .say::before { content: "🎤 "; }
+  .tip { color: var(--soft); font-size: 9.4pt; margin-top: 3pt; }
+  .person { background: var(--navy); color: #fff; padding: 6pt 10pt; border-radius: 6pt; margin: 4pt 0 10pt; font-weight: 700; }
+  .person span { font-weight: 400; opacity: .9; }
+  .term { page-break-inside: avoid; margin-bottom: 7pt; }
+  .term b { color: var(--navy); }
+  .formula { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; background: var(--band); padding: 3pt 6pt; border-radius: 4pt; font-size: 9.4pt; display: inline-block; margin: 2pt 0; }
+  .algo { border: 1px solid var(--line); border-radius: 6pt; padding: 8pt 10pt; margin-bottom: 8pt; page-break-inside: avoid; }
+  .algo h3 { margin-top: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; }
+  .qa { page-break-inside: avoid; margin-bottom: 7pt; }
+  .qa .q { font-weight: 700; }
+  .toc li { margin-bottom: 4pt; }
+  .small { font-size: 9pt; color: var(--soft); }
+</style>
+</head>
+<body>
+
+<!-- ================= KAPAK ================= -->
+<section class="page cover">
+  <p class="eyebrow">Yapay Zekâ Dersi · Proje Sunumu</p>
+  <h1>Sunum Rehberi</h1>
+  <p class="lead">Sürüş Güvenliği ve Kaza Erken Uyarı Motoru<br>Konuşma metinleri · Slayt içeriklerinin anlamı · Algoritmalar ve gerekçeleri · Olası sorular</p>
+  <div class="info" style="margin-top:20pt">
+    <b>Bu rehber nasıl kullanılır?</b><br>
+    Bölüm 1'de üç kişilik görev dağılımı var. Bölüm 2'de her slayt için okunabilecek konuşma metni taslağı yer alıyor. Metinler ezberlemek için değil, ne söyleneceğini bilmek için. Kendi cümlelerinizle anlatmanız daha doğal olur. Bölüm 3 slaytlardaki terimleri ve grafikleri, Bölüm 4 kullandığımız algoritmaları ve neden seçtiğimizi açıklıyor. Bölüm 5, hocanın sorabileceği sorulara hazırlık.
+  </div>
+  <div class="note">
+    <b>Sayılar hakkında:</b> Metinlerdeki sonuç değerleri (doğruluk %92.4, ROC-AUC 0.977 vb.) slaytların şu anki sürümündeki, <b>tek kişilik ilk kayda</b> dayanan değerlerdir. Yeni kayıtlarla model yeniden çalıştırılınca slaytlar ve bu rehber güncellenecek. Sunumda her zaman slayttaki güncel sayıyı söyleyin. 2 kişiyle yapılan ilk kişiler arası testte Random Forest <b>%84.7</b> doğruluk verdi.
+  </div>
+  <h3>İçindekiler</h3>
+  <ol class="toc">
+    <li>Görev dağılımı ve zamanlama</li>
+    <li>Konuşma metni taslakları (slayt slayt)</li>
+    <li>Slayt içeriklerinin anlamı (terimler, grafikler, metrikler)</li>
+    <li>Kullandığımız algoritmalar ve neden seçtik</li>
+    <li>Olası sorular ve cevaplar</li>
+  </ol>
+</section>
+
+<!-- ================= 1. DAĞILIM ================= -->
+<section class="page">
+  <h2>1. Görev dağılımı ve zamanlama</h2>
+  <p>Toplam süre 15 dakika, kişi başına yaklaşık 5 dakika. Bölüşüm hikâyenin akışına göre yapıldı: <b>problem → yöntem → sonuç</b>. Böylece her konuda soru geldiğinde cevap verecek kişi de belli olur.</p>
+  <table>
+    <tr><th style="width:18%">Kişi</th><th style="width:16%">Slaytlar</th><th style="width:12%">Süre</th><th>Konu</th></tr>
+    <tr><td><b>1. kişi</b></td><td>1–9</td><td>~5 dk</td><td>Kapak, içerik, motivasyon, araştırma sorusu, sistem şeması, literatür taraması (4 slayt)</td></tr>
+    <tr><td><b>2. kişi</b></td><td>10–17</td><td>~5 dk</td><td>Yüz sinyalleri, veri toplama, tanımlayıcı istatistik, dağılımlar, özellikler, modeller ve hiperparametreler, doğrulama, sonuç tablosuna giriş</td></tr>
+    <tr><td><b>3. kişi</b></td><td>18–25</td><td>~5 dk</td><td>ROC, karışıklık matrisi, özellik önemi, füzyon motoru, <b>canlı demo</b>, literatürle karşılaştırma, sonuç, kaynaklar</td></tr>
+  </table>
+  <h3>Geçiş cümleleri</h3>
+  <ul>
+    <li><b>1 → 2:</b> “Peki sürücünün dikkatini kameradan nasıl ölçüyoruz ve modelimizi hangi veriyle eğittik? Bunu arkadaşım anlatacak.”</li>
+    <li><b>2 → 3:</b> “En iyi sonucu Random Forest verdi. Sonuçların ayrıntılarını ve sistemin canlı halini arkadaşım gösterecek.”</li>
+  </ul>
+  <h3>Prova kontrol listesi</h3>
+  <ul>
+    <li>Her kişi kendi bölümünü kronometreyle en az bir kez anlatsın. En çok uzayan kısımlar literatür ve demo.</li>
+    <li>Demo bilgisayarında kamera izni, ışık ve kalibrasyon önceden denensin. Kamera çalışmazsa <b>otomatik senaryo</b> modu yedek olarak hazır olsun (<span class="formula">uygulama.html → Otomatik senaryo</span> veya <span class="formula">python surus_guvenligi_demo.py --otomatik</span>).</li>
+    <li>Literatür slaytlarındaki yaklaşık sayılar (≈%85, ≈%65, ≈%95, ~%27, “2 saniye”) orijinal makalelerden kontrol edilsin.</li>
+    <li>Kapaktaki <span class="formula">[Team member names]</span>, <span class="formula">[Instructor]</span>, <span class="formula">[Date]</span> doldurulsun.</li>
+  </ul>
+</section>
+
+<!-- ================= 2. KONUŞMA METİNLERİ ================= -->
+<section class="page">
+  <h2>2. Konuşma metni taslakları</h2>
+  <p class="small">Slaytlar İngilizce. Metinler Türkçe yazıldı; sunumu İngilizce yapacaksanız aynı içeriği İngilizce anlatın. Slaytlardaki konuşmacı notları zaten İngilizce.</p>
+
+  <div class="person">1. KİŞİ <span>· Problem, araştırma sorusu ve literatür · slayt 1–9 · ~5 dk</span></div>
+
+  <div class="slide"><div class="hdr">Slayt 1 — Kapak <span>0:15</span></div>
+    <p class="say">Merhaba, biz [isimler]. Projemizin adı Sürüş Güvenliği ve Kaza Erken Uyarı Motoru. Tek cümleyle: bir kamerayla sürücüyü, bir simülasyonla da yolu izliyoruz; ikisini birleştirerek alarmı sadece gerçekten risk olduğunda veriyoruz.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 2 — İçerik <span>0:15</span></div>
+    <p class="say">Sunumumuz dört bölümden oluşuyor: problem ve araştırma sorusu, literatür taraması, veri ve yöntem, son olarak sonuçlar ve canlı demo.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 3 — Motivasyon <span>0:45</span></div>
+    <p class="say">Dünya Sağlık Örgütü'ne göre her yıl yaklaşık 1,19 milyon kişi trafik kazalarında hayatını kaybediyor. Kazaların önemli bir nedeni sürücünün dikkatsizliği. Doğal sürüş çalışmaları, gözlerin yoldan iki saniyeden uzun ayrılmasının kaza riskini yaklaşık iki katına çıkardığını gösteriyor. Avrupa Birliği de 2024'ten itibaren yeni araçlarda uykululuk ve dikkat dağınıklığı uyarısını zorunlu tuttu.</p>
+    <p class="say">Sorun şu: mevcut sistemler ya sadece yola bakıyor, ya sadece sürücüye. İkisi de çok fazla gereksiz alarm üretiyor ve sürücüler zamanla bu alarmları duymazdan geliyor.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 4 — Araştırma sorusu <span>0:45</span></div>
+    <p class="say">Araştırma sorumuz: Düşük maliyetli bir web kamerası, sürücüyü dikkatli, dikkati dağınık veya uykulu olarak sınıflandırabilir mi? Bu bilgi çarpışmaya kalan süreyle birleştirildiğinde, daha erken ve daha az gereksiz uyarı verebilir miyiz?</p>
+    <p class="say">Üç hedefimiz var: birincisi, yüz noktalarından üç sürücü durumunu sınıflandırmak. İkincisi, el ile yazdığımız kural tabanlı sistemi makine öğrenmesiyle geçmek. Üçüncüsü, çarpışma uyarısı eşiğini sürücünün dikkatine göre ayarlamak.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 5 — Sistem şeması <span>0:45</span></div>
+    <p class="say">Sistemin iki kanalı var. Üst satırda kamera görüntüsü MediaPipe ile yüzdeki 478 noktaya dönüşüyor. Bu noktalardan göz açıklığını, ağız açıklığını ve baş açısını hesaplıyor, bir dikkat skoru çıkarıyoruz. Alt satırda simülasyon öndeki aracın mesafesini ve yaklaşma hızını veriyor; bunlardan çarpışmaya kalan süreyi, yani TTC'yi hesaplıyoruz. Füzyon motoru ikisini birleştiriyor: sürücü ne kadar dikkatsizse uyarı o kadar erken geliyor.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 6 — Literatür 1: Gözden uykululuk tespiti <span>0:35</span></div>
+    <p class="say">Uykululuk tespitinde en yerleşik ölçü PERCLOS, yani gözün kapalı kaldığı zamanın oranı. Dinges ve Grace bunun en güvenilir tek göz ölçüsü olduğunu gösterdi. Soukupová ve Čech 2016'da göz çevresindeki altı noktadan hesaplanan basit bir oranla, EAR ile, normal bir kamerayla göz kırpmanın yakalanabileceğini gösterdi. Biz de tam olarak bu ölçüyü kullanıyoruz. Son yıllarda NTHU-DDD ve UTA-RLDD gibi büyük video veri setleriyle zamansal derin öğrenme modelleri öne çıkıyor.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 7 — Literatür 2: Dikkat dağınıklığı ve baş açısı <span>0:35</span></div>
+    <p class="say">100 araçlık doğal sürüş çalışması iki saniyelik eşiği veriyor; bizim sistemimiz de yola bakmama süresini sayıyor. Baş açısı, yani yaw ve pitch, bakış yönünün en ucuz göstergesi olarak literatürde yaygın. Görüntü tabanlı CNN çalışmaları dikkat dağınıklığını yüksek doğrulukla sınıflandırıyor, ama büyük etiketli veri ve GPU gerektiriyor.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 8 — Literatür 3: TTC ve çarpışma uyarısı <span>0:35</span></div>
+    <p class="say">TTC, mesafenin yaklaşma hızına bölümüdür. Literatür bize iki çapa verdi: yaklaşık 1,5 saniyenin altı her durumda kritik. Lee ve arkadaşlarının 2002 simülatör çalışması da erken uyarının en çok dikkati dağınık sürücüye fayda sağladığını gösterdi. Bu, uyarlanabilir eşik fikrimizin temeli.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 9 — Literatür 4: Füzyon ve araştırma boşluğu <span>0:30</span></div>
+    <p class="say">Bize en yakın çalışma Rezaei ve Klette 2014: onlar da sürücüyü ve yolu birlikte değerlendirdi. Ama çalışmaların çoğu ya sürücüye ya yola bakıyor. Sürücünün durumunun yol uyarısının zamanını değiştirdiği, üstelik GPU'suz sıradan bir web kamerasıyla çalışan sistem çok az. Bizim katkımız bu boşluk. Toplam 29 kaynak inceledik; tam liste son slaytta.</p>
+    <p class="tip">Geçiş: “Peki sürücünün dikkatini nasıl ölçüyoruz? Bunu arkadaşım anlatacak.”</p></div>
+
+  <div class="person">2. KİŞİ <span>· Veri ve yöntem · slayt 10–17 · ~5 dk</span></div>
+
+  <div class="slide"><div class="hdr">Slayt 10 — Yüz sinyalleri <span>0:45</span></div>
+    <p class="say">Yüzden dört sinyal çıkarıyoruz. EAR, göz açıklık oranı: göz kapandıkça sıfıra yaklaşıyor ve her kişinin kendi açık göz değerine göre normalize ediliyor. MAR, ağız açıklık oranı: 0,6'nın üstü esneme sayılıyor. Baş açısı: sağa-sola dönüş yaw, yukarı-aşağı pitch; yaw 25 dereceyi ya da pitch 20 dereceyi geçerse yola bakmıyor kabul ediyoruz. PERCLOS: son 30 saniyede gözün kapalı olduğu oran. Dördünün de fiziksel bir anlamı var; bu, bir güvenlik sisteminde her alarmın nedenini açıklayabilmemizi sağlıyor.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 11 — Veri toplama <span>0:45</span></div>
+    <p class="say">Veri setimizi kendimiz oluşturduk. Kayıt programı katılımcıyı sırayla yönlendiriyor: önce kalibrasyon, sonra dikkatli, dikkati dağınık ve uykulu davranış. Her karede yüz ölçümleri etiketiyle birlikte bir CSV dosyasına yazılıyor. Video saklanmıyor, sadece sayılar; bu gizlilik açısından da önemli. Ayrıca kurulum gerektirmeyen bir web kayıt sayfası hazırladık; katılımcılar linke tıklayarak kayıt verebiliyor.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 12 — Tanımlayıcı istatistik <span>0:45</span></div>
+    <p class="say">Sınıflar dengeli; her sınıftan eşit sayıda kare ve pencere var. Tabloda her sinyal için ortalama, medyan, mod ve standart sapma görülüyor. İki örnek: uykulu sınıfta göz açıklığının medyanı 0,05, dikkatli sınıfta 0,27; yani uykuluda gözler çoğunlukla kapalı. Dikkati dağınık sınıfta baş açısının standart sapması çok yüksek, çünkü baş iki yöne de dönüyor. Sinyaller sürekli olduğu için modu yuvarlanmış değerler üzerinden verdik.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 13 — Dağılım grafikleri <span>0:30</span></div>
+    <p class="say">Kutu grafikleri her durumun ayrı bir imzası olduğunu gösteriyor: uykuluda göz açıklığı çöküyor, dağınıkta baş açıları geniş bir alana yayılıyor, dikkatlide baş sabit.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 14 — Ön işleme ve özellikler <span>0:30</span></div>
+    <p class="say">Tek bir kare, normal bir göz kırpmayı mikro uykudan ayıramaz; önemli olan süre. Bu yüzden kareleri değil, 2 saniyelik pencereleri sınıflandırıyoruz. Pencereler 0,5 saniye kayıyor. Her pencereden 20 özellik çıkarıyoruz: göz için 7, ağız için 3, baş açısı için 7, dikkat için 3. Aynı özellik kodu veri toplamada, eğitimde ve canlı demoda ortak kullanılıyor.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 15 — Algoritmalar ve hiperparametreler <span>0:45</span></div>
+    <p class="say">Altı sınıflandırıcıyı ilk yazdığımız kural tabanlı sistemle karşılaştırdık: lojistik regresyon, k en yakın komşu, destek vektör makinesi, karar ağacı, Random Forest ve Gradient Boosting. Derin öğrenme yerine klasik makine öğrenmesini bilinçli olarak seçtik: elimizde az sayıda tablo verisi var, model kameranın yanında dizüstü işlemcide gerçek zamanlı çalışmalı ve her kararı açıklayabilmek istiyoruz. Hiperparametreler çoğunlukla varsayılan değerler ve hafif düzenlileştirme; bu kadar az veriyle yoğun ayar yapmak aşırı öğrenmeye yol açar.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 16 — Doğrulama yöntemi <span>0:45</span></div>
+    <p class="say">Bu, metodolojimizin en önemli noktası. Pencereler yüzde 75 örtüştüğü için rastgele bölme yapsaydık neredeyse aynı örnekler hem eğitime hem teste girerdi ve sonuç şişerdi. Bu yüzden zamana göre bölüyoruz ve test dilimine değen eğitim pencerelerini atıyoruz. Birden fazla kişi olduğunda ise bir kişiyi dışarıda bırakma yöntemine geçiyoruz: model test ettiği kişiyi eğitimde hiç görmüyor. Yedi modelin hepsi aynı bölmelerle test ediliyor.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 17 — Sonuç tablosu <span>0:20</span></div>
+    <p class="say">Sonuçlara bakınca Random Forest yüzde 92,4 doğruluk ve 0,924 F1 ile en iyi model; kural tabanlı sistem yüzde 88,6'da kaldı. Lojistik regresyonun ROC-AUC değeri en yüksek, Random Forest çok yakın. Gradient Boosting bu az veriyle aşırı öğrendiği için en düşük.</p>
+    <p class="tip">Geçiş: “Bu sonuçların ayrıntılarını ve sistemin canlı halini arkadaşım gösterecek.”</p></div>
+
+  <div class="person">3. KİŞİ <span>· Sonuçlar, demo ve değerlendirme · slayt 18–25 · ~5 dk</span></div>
+
+  <div class="slide"><div class="hdr">Slayt 18 — ROC eğrileri <span>0:30</span></div>
+    <p class="say">Soldaki grafikte dört modelin ROC eğrileri sol üst köşeye yapışık; hepsi sınıfları iyi ayırıyor. Sağda Random Forest'ın sınıf bazındaki eğrileri var: dikkatli sınıfı kusursuz ayrılıyor, AUC 1. Zorluk dağınık ve uykulu arasında. Yani model dikkatli ile dikkatsizi karıştırmıyor; güvenlik açısından önemli olan da bu.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 19 — Karışıklık matrisi <span>0:30</span></div>
+    <p class="say">Bir uyarı sisteminde en kötü hata, dikkatli sürücüyü uykulu sanmaktır; gereksiz alarmın kaynağı bu. Kural tabanlı sistem bunu 35 pencerenin 4'ünde yapıyor: normal bir göz kırpma 0,4 saniye kuralını aşınca uykulu diyor. Random Forest bunu hiç yapmıyor. Kalan hataları dağınık ile uykulu arasında ve ikisi de zaten yüksek uyarı seviyesine yol açıyor.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 20 — Özellik önemi <span>0:30</span></div>
+    <p class="say">En önemli özellik baş açısının ortalaması değil, değişkenliği: dikkati dağınık sürücü başını sürekli hareket ettiriyor. Uykululukta en uzun göz kapanma süresi ve ortalama kırpma süresi öne çıkıyor; bu da PERCLOS literatürüyle uyumlu. Esneme özellikleri düşük kaldı, çünkü kısa kayıtlarda esneme az görüldü.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 21 — Füzyon motoru <span>0:45</span></div>
+    <p class="say">Sistemin asıl katkısı burada. Uyarı eşiği sürücünün dikkatine göre değişiyor: eşik eşittir 2,5 artı 1,5 çarpı bir eksi dikkat. Dikkatli sürücü öndeki araca 2,5 saniye kala, dikkatsiz sürücü 4 saniye kala uyarılıyor; yani 1,5 saniye fazladan tepki süresi kazanıyor. Yol güvenliyse dikkatsiz sürücüye sadece sessiz bir bilgi veriliyor, alarm değil. TTC 1,5 saniyenin altına inerse, gözler 1,5 saniyeden uzun kapanırsa ya da sürücü 3 saniyeden uzun yola bakmazsa yol durumundan bağımsız olarak uyarı yükseltiliyor.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 22 — Canlı demo <span>1:30</span></div>
+    <p class="say">Şimdi sistemi canlı gösteriyorum. Önce kameraya düz bakıyorum; dikkat skoru 1, seviye NORMAL. Başımı yana çeviriyorum: yol güvenli olduğu için sadece sarı BİLGİ çıkıyor, alarm yok. Yola bakarken öndeki aracı frenletiyorum: TTC 2,5 saniyenin altına inince turuncu UYARI. Şimdi başımı çevirip yine frenletiyorum: eşik 4 saniyeye çıktığı için kırmızı ACİL alarm çok daha erken geliyor. Sağ alttaki sayaçlar füzyonun tek kaynaklı sistemlere göre daha az gereksiz alarm ürettiğini gösteriyor. Ayrıca her uyarının nedeni ekranda yazıyor.</p>
+    <p class="tip">Kamera sorun çıkarırsa: “Yedek olarak hazırladığımız otomatik senaryoyu gösteriyorum” deyip Otomatik senaryo moduna geçin. Slayttaki tablo bu senaryonun sonuçlarıdır.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 23 — Literatürle karşılaştırma <span>0:30</span></div>
+    <p class="say">Doğruluğumuz literatürdeki çalışmalarla aynı aralıkta. Ama dürüst olmak gerekirse bizim ortamımız daha kolay: aynı kişi, rol yapılmış davranış, kısa kayıtlar. 60 kişilik UTA-RLDD gibi kişiden bağımsız testlerde doğruluk yüzde 65 civarına düşüyor. Adil karşılaştırma için çok kişili test gerekiyor; daha fazla kayıt topladıkça bunu yapıyoruz.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 24 — Sonuç ve sınırlılıklar <span>0:30</span></div>
+    <p class="say">Araştırma sorumuzun cevabı: evet, ama çekincelerle. Basit yüz noktası özellikleriyle çalışan bir Random Forest üç durumu iyi ayırıyor ve kural tabanlı sistemi geçiyor. TTC ile birleştirildiğinde gerektiğinde daha erken, gerekmediğinde daha az uyarı veriyor. Güçlü yönlerimiz: sadece web kamerası ve dizüstü işlemci, açıklanabilirlik, sızıntısız doğrulama, video saklamamak. Sınırlılıklar: az katılımcı, rol yapılmış uykululuk, gerçek sensör yerine simülasyon. Bir sonraki adım daha fazla kişiyle kişiler arası test ve sürüş simülatöründe deneme.</p></div>
+
+  <div class="slide"><div class="hdr">Slayt 25 — Kaynaklar <span>0:05</span></div>
+    <p class="say">İncelediğimiz 29 kaynağın listesi burada; tam künyeler raporumuzda. Dinlediğiniz için teşekkürler, sorularınızı alabiliriz.</p></div>
+</section>
+
+<!-- ================= 3. ANLAMLAR ================= -->
+<section class="page">
+  <h2>3. Slayt içeriklerinin anlamı</h2>
+
+  <h3>3.1 Yüz ve sürücü sinyalleri</h3>
+  <div class="term"><b>Yüz noktaları (landmark):</b> MediaPipe Face Landmarker, kamera görüntüsündeki yüz üzerinde 478 noktanın koordinatını her karede verir (göz kapakları, dudaklar, burun ucu, yanaklar vb.). Bütün ölçülerimiz bu noktalar arasındaki mesafelerden hesaplanır.</div>
+  <div class="term"><b>EAR (Eye Aspect Ratio, göz açıklık oranı):</b> Her gözde 6 nokta kullanılır. Dikey iki mesafenin toplamı, yatay mesafenin iki katına bölünür.<br><span class="formula">EAR = (|p2−p6| + |p3−p5|) / (2 · |p1−p4|)</span><br>Göz açıkken ~0,25–0,30, kapandıkça sıfıra yaklaşır. Kişiden kişiye değiştiği için kalibrasyonda kişinin açık göz değeri ölçülür ve EAR bu değerin %72'sinin altına düşerse “göz kapalı” sayılır.</div>
+  <div class="term"><b>MAR (Mouth Aspect Ratio, ağız açıklık oranı):</b> Dudaklar arası dikey mesafenin ağız genişliğine oranı. 0,6'nın üstü esneme kabul edilir.</div>
+  <div class="term"><b>Yaw / pitch (baş açısı):</b> Yaw başın sağa-sola dönüşü, pitch yukarı-aşağı eğilmesidir. Burnun iki yanak arasındaki ve alın ile çene arasındaki konumundan yaklaşık olarak hesaplanır. Kalibrasyondaki düz bakışa göre |yaw| &gt; 25° veya |pitch| &gt; 20° ise “yola bakmıyor” denir.</div>
+  <div class="term"><b>PERCLOS:</b> “Percentage of eye closure”, yani son 30 saniyede gözün kapalı olduğu zamanın oranı. %15'in üstü yorgunluk işareti sayılır. Literatürde en yerleşik uykululuk ölçüsüdür.</div>
+  <div class="term"><b>Kalibrasyon:</b> Başlangıçta ~2 saniye düz bakılır. Sistem kişinin açık göz EAR'ını ve düz bakış açılarını öğrenir; eşikler buna göre ayarlanır. Kalibrasyon yanlış yapılırsa (örneğin klavyeye bakarken) sistem yola bakan sürücüyü “bakmıyor” sanar.</div>
+  <div class="term"><b>Dikkat skoru (A, 0–1):</b> 1 tamamen dikkatli, 0 tamamen dikkatsiz demektir. Göz kapanma süresi, yola bakmama süresi, PERCLOS ve esnemeden gelen cezaların en büyüğü 1'den çıkarılır. Örneğin gözler 0,4 saniyeden uzun kapalı kalırsa ceza artmaya başlar.</div>
+
+  <h3>3.2 Yol ve füzyon</h3>
+  <div class="term"><b>TTC (Time To Collision, çarpışmaya kalan süre):</b> Öndeki araçla aradaki mesafenin yaklaşma hızına bölümü. <span class="formula">TTC = mesafe / (kendi hızın − öndeki aracın hızı)</span>. Yaklaşmıyorsanız TTC sonsuzdur.</div>
+  <div class="term"><b>Takip süresi (time headway):</b> Mesafenin kendi hızınıza bölümü; “iki saniye kuralı” bu ölçüye dayanır. 0,6 saniyenin altı çok yakın takip sayılır.</div>
+  <div class="term"><b>Uyarlanabilir eşik:</b> <span class="formula">TTC* = 2,5 + 1,5 · (1 − A)</span>. Dikkatli sürücü (A=1) 2,5 saniyede, dikkatsiz sürücü (A=0) 4,0 saniyede uyarılır. Dikkatsiz sürücünün tepki süresi uzun olduğu için uyarı daha erken verilir.</div>
+  <div class="term"><b>Uyarı seviyeleri:</b> NORMAL (risk yok, sessiz) · BİLGİ (sürücü dikkatsiz ama yol güvenli; tek yumuşak ton) · UYARI (yol riskli, sürücü dikkatli) · ACİL (yol riskli ve sürücü dikkatsiz, ya da TTC &lt; 1,5 sn, ya da gözler ≥ 1,5 sn kapalı).</div>
+  <div class="term"><b>“Sadece yol” ve “sadece sürücü” sayaçları:</b> Karşılaştırma için iki klasik sistemi taklit ederler. “Sadece yol”, sabit 4 saniyelik eşikle çalışan klasik çarpışma uyarısıdır ve sürücünün dikkatini bilmez. “Sadece sürücü”, yol boş olsa da dikkat düşünce öten klasik sürücü izleme sistemidir. Füzyon ikisinin gereksiz alarmlarını azaltır.</div>
+
+  <h3>3.3 Veri ve ön işleme</h3>
+  <div class="term"><b>Kare ve pencere:</b> Kamera saniyede 13–57 kare verir; her kare bir satırdır. Model tek kareye değil, 2 saniyelik <b>pencerelere</b> bakar. Pencereler 0,5 saniye kayar, yani ardışık pencereler %75 örtüşür.</div>
+  <div class="term"><b>20 özellik:</b> Her pencereden çıkarılan özet sayılar: EAR ortalama/en düşük/standart sapma, gözün kapalı olduğu oran, en uzun kapanma süresi, kırpma sayısı, ortalama kırpma süresi, MAR ortalama/en yüksek, esneme oranı, |yaw| ortalama/en yüksek, yaw standart sapması, pitch ortalama/en düşük/en yüksek/standart sapma, yüzün görünmediği oran, yola bakmama oranı ve en uzun yola bakmama süresi.</div>
+  <div class="term"><b>Dengeli sınıflar:</b> Her sınıftan eşit sayıda örnek olması. Böylece model bir sınıfı sırf çok olduğu için tercih etmez ve doğruluk değeri yanıltıcı olmaz.</div>
+  <div class="term"><b>Ortalama, medyan, mod, standart sapma:</b> Ortalama değerlerin toplamının sayıya bölümüdür. Medyan sıralanmış değerlerin ortasıdır; uç değerlerden etkilenmez. Mod en sık görülen değerdir; sürekli veride değerleri yuvarlayıp hesapladık. Standart sapma değerlerin ne kadar dağıldığını gösterir.</div>
+  <div class="term"><b>Kutu grafiği (box plot):</b> Kutunun ortasındaki çizgi medyan, kutunun alt ve üst kenarı verinin ortadaki %50'si, bıyıklar ise uç değerler hariç yayılımdır.</div>
+
+  <h3>3.4 Doğrulama</h3>
+  <div class="term"><b>Çapraz doğrulama:</b> Veriyi parçalara bölüp her seferinde bir parçayı test, kalanları eğitim için kullanmak ve sonuçların ortalamasını almak. Böylece tek bir şanslı bölmeye güvenilmez.</div>
+  <div class="term"><b>Veri sızıntısı (data leakage):</b> Test verisine çok benzeyen örneklerin eğitimde de bulunması. Örtüşen pencereleri rastgele bölmek tam olarak bunu yapar ve sonucu yapay olarak yükseltir.</div>
+  <div class="term"><b>Bloklu zaman doğrulaması:</b> Tek kişi varken her kayıt bloğu zamanca 5 dilime bölünür; her katta bir dilim test edilir ve o dilime değen eğitim pencereleri atılır.</div>
+  <div class="term"><b>Bir kişiyi dışarıda bırakma (leave-one-person-out):</b> Her seferinde bir kişi tamamen test için ayrılır, model diğer kişilerle eğitilir. Gerçek kullanımda sistem yeni bir sürücüyle karşılaşacağı için en dürüst test budur.</div>
+
+  <h3>3.5 Metrikler ve grafikler</h3>
+  <div class="term"><b>Accuracy (doğruluk):</b> Doğru tahminlerin tüm tahminlere oranı.</div>
+  <div class="term"><b>Precision (kesinlik):</b> Model “uykulu” dediğinde ne kadar haklı? <span class="formula">TP / (TP + FP)</span>. Düşükse gereksiz alarm çoktur.</div>
+  <div class="term"><b>Recall (duyarlılık):</b> Gerçekten uykulu olanların ne kadarını yakaladı? <span class="formula">TP / (TP + FN)</span>. Düşükse tehlikeli durumlar kaçırılır.</div>
+  <div class="term"><b>F1:</b> Kesinlik ve duyarlılığın harmonik ortalaması; ikisini tek sayıda dengeler. <b>Makro F1</b>, her sınıfın F1 değerinin basit ortalamasıdır; her sınıf eşit ağırlık alır.</div>
+  <div class="term"><b>ROC eğrisi ve ROC-AUC:</b> Modelin olasılık eşiği değiştikçe doğru pozitif oranının (y ekseni) yanlış pozitif oranına (x ekseni) karşı çizimi. Eğri sol üst köşeye ne kadar yakınsa model o kadar iyi ayırır. AUC eğrinin altındaki alandır: 1 kusursuz, 0,5 yazı-tura. Üç sınıf olduğu için her sınıfı diğerlerine karşı ayrı değerlendirip ortalamasını aldık (one-vs-rest, makro). Kural tabanlı sistem olasılık değil kesin etiket verdiği için onun AUC'si 0/1 skorlarla hesaplandı.</div>
+  <div class="term"><b>Karışıklık matrisi:</b> Satırlar gerçek sınıfı, sütunlar tahmini gösterir. Köşegen doğru tahminlerdir; köşegen dışı hücreler hangi sınıfın hangisiyle karıştırıldığını gösterir.</div>
+  <div class="term"><b>Gini önemi (özellik önemi):</b> Random Forest'ta bir özelliğin ağaçlardaki bölünmelerle sınıfları ne kadar “saflaştırdığının” toplamı. Yüksekse model o özelliğe çok güveniyor demektir.</div>
+</section>
+
+<!-- ================= 4. ALGORİTMALAR ================= -->
+<section class="page">
+  <h2>4. Kullandığımız algoritmalar ve neden seçtik</h2>
+
+  <h3>4.1 Genel tercih: neden klasik makine öğrenmesi?</h3>
+  <ul>
+    <li><b>Veri tablo şeklinde ve az.</b> Her örnek 20 sayıdan oluşan bir pencere. Derin öğrenme binlerce örnek ister; bizim yüzlerce örneğimiz var.</li>
+    <li><b>Gerçek zamanlı ve CPU'da çalışmalı.</b> Model kameranın yanında, sıradan bir dizüstü bilgisayarda her yarım saniyede bir karar vermeli.</li>
+    <li><b>Açıklanabilirlik.</b> Güvenlik sisteminde alarmın nedenini söyleyebilmek gerekir. Özelliklerimizin fiziksel anlamı var; özellik önemi ve kurallar yorumlanabilir.</li>
+    <li><b>Görüntüden özellik çıkarma işini MediaPipe yapıyor.</b> Önceden eğitilmiş bir derin ağ yüz noktalarını zaten veriyor; biz bu noktaların üzerine hafif bir sınıflandırıcı kuruyoruz.</li>
+  </ul>
+
+  <div class="algo"><h3>MediaPipe Face Landmarker (algılama katmanı)</h3>
+    <p><b>Ne yapar:</b> Google'ın önceden eğitilmiş derin öğrenme modeli. Görüntüde yüzü bulur ve 478 noktanın koordinatını verir. Biz eğitmiyoruz, hazır kullanıyoruz.</p>
+    <p><b>Neden:</b> Telefonda bile gerçek zamanlı çalışıyor (Kartynnik ve ark., 2019), ücretsiz, Python'da ve tarayıcıda aynı şekilde çalışıyor. Böylece web kayıt sayfası Python programıyla birebir aynı ölçümleri üretiyor.</p></div>
+
+  <div class="algo"><h3>Kural tabanlı sistem (karşılaştırma tabanı)</h3>
+    <p><b>Nasıl çalışır:</b> El ile yazılmış eşikler. En uzun göz kapanma ≥ 0,4 sn, gözün kapalı olduğu oran &gt; %30 veya esneme oranı &gt; %30 ise <i>uykulu</i>; değilse ve en uzun yola bakmama ≥ 0,5 sn ise <i>dağınık</i>; ikisi de değilse <i>dikkatli</i>.</p>
+    <p><b>Neden:</b> İlk yazdığımız sistem bu. Makine öğrenmesinin gerçekten bir şey kattığını göstermek için bir taban gerekiyor. <b>Zayıflığı:</b> sabit eşikler kişiye uymuyor; uzun bir normal göz kırpma bile “uykulu” sayılabiliyor.</p></div>
+
+  <div class="algo"><h3>Lojistik regresyon</h3>
+    <p><b>Nasıl çalışır:</b> Özelliklerin ağırlıklı toplamını bir olasılığa çevirir; çok sınıfta her sınıf için ayrı bir doğrusal skor hesaplar. Sınıflar arasındaki sınır doğrusaldır.</p>
+    <p><b>Neden:</b> Basit, hızlı ve iyi ayarlanmış olasılıklar verir; doğrusal bir referans noktasıdır. <b>Parametreler:</b> C = 1,0 (düzenlileştirme gücü), girdiler standartlaştırıldı (ortalama 0, standart sapma 1); aksi halde büyük ölçekli özellikler (açılar) baskın çıkar.</p>
+    <p><b>Sonuç yorumu:</b> ROC-AUC'si en yüksek (0,98): olasılıkları sınıfları iyi sıralıyor. Ama yeni kişiye genellemede zayıf kaldı.</p></div>
+
+  <div class="algo"><h3>k en yakın komşu (k-NN)</h3>
+    <p><b>Nasıl çalışır:</b> Yeni bir pencereyi eğitimdeki en yakın 5 pencereye bakarak oylamayla sınıflandırır. Model öğrenmez, örnekleri ezberler.</p>
+    <p><b>Neden:</b> En basit parametresiz yöntem; “benzer pencereler benzer durumdadır” varsayımını test eder. <b>Parametreler:</b> k = 5, standartlaştırılmış girdiler (mesafe ölçüyor). <b>Zayıflığı:</b> ölçeğe ve ilgisiz özelliklere duyarlı; yeni kişide komşular başka birinden gelir.</p></div>
+
+  <div class="algo"><h3>Destek vektör makinesi (SVM, RBF çekirdek)</h3>
+    <p><b>Nasıl çalışır:</b> Sınıfları birbirinden en geniş boşlukla ayıran sınırı arar. RBF çekirdeği bu sınırın eğri olmasına izin verir.</p>
+    <p><b>Neden:</b> Küçük ve doğrusal olmayan veri setlerinde güçlü olduğu bilinir. <b>Parametreler:</b> C = 1,0, γ = “scale” (veriye göre otomatik), standartlaştırılmış girdiler, olasılık çıktısı açık (ROC için).</p></div>
+
+  <div class="algo"><h3>Karar ağacı</h3>
+    <p><b>Nasıl çalışır:</b> “En uzun göz kapanma 0,4 saniyeden büyük mü?” gibi evet/hayır sorularıyla veriyi dallara ayırır.</p>
+    <p><b>Neden:</b> Tamamen yorumlanabilir; kural tabanlı sistemin otomatik öğrenilmiş hali gibi düşünülebilir. <b>Parametreler:</b> en fazla derinlik 5 (aşırı öğrenmeyi sınırlamak için). <b>Zayıflığı:</b> tek ağaç kararsızdır; veri biraz değişince çok farklı ağaç çıkar.</p></div>
+
+  <div class="algo"><h3>Random Forest (ana modelimiz)</h3>
+    <p><b>Nasıl çalışır:</b> Yüzlerce karar ağacı eğitir. Her ağaç verinin rastgele bir alt örneğini ve her bölünmede özelliklerin rastgele bir alt kümesini görür. Sonuç ağaçların oylamasıyla belirlenir. Tek ağacın kararsızlığı, çok ağacın ortalamasıyla giderilir.</p>
+    <p><b>Neden seçtik:</b></p>
+    <ul>
+      <li>Gürültüye ve aşırı öğrenmeye dayanıklı; az veride iyi çalışır.</li>
+      <li>Özellik ölçeklendirme gerektirmez; doğrusal olmayan ilişkileri ve özellik etkileşimlerini kendiliğinden yakalar.</li>
+      <li>Özellik önemi verir, yani açıklanabilir.</li>
+      <li>CPU'da çok hızlı tahmin yapar; gerçek zamanlı kullanıma uygun.</li>
+      <li>Sonuç: en yüksek doğruluk ve F1, en önemlisi <b>yeni kişiye en iyi genelleyen model</b> (2 kişilik kişiler arası testte %84,7; diğer modeller %63–75).</li>
+    </ul>
+    <p><b>Parametreler:</b> 300 ağaç (daha fazlası sonucu değiştirmiyor, sadece yavaşlatıyor) · yaprak başına en az 2 örnek (çok küçük, ezberci dalları önler) · class_weight = “balanced” (sınıf sayıları değişirse dengeyi korur) · random_state = 42 (sonuçlar tekrarlanabilir olsun).</p></div>
+
+  <div class="algo"><h3>Gradient Boosting</h3>
+    <p><b>Nasıl çalışır:</b> Ağaçları sırayla eğitir; her yeni ağaç öncekilerin hatalarını düzeltmeye çalışır.</p>
+    <p><b>Neden:</b> Tablo verisinde genellikle en güçlü yöntemlerden biri; denemeden bırakmak eksik olurdu. <b>Parametreler:</b> 150 ağaç, öğrenme oranı 0,1, derinlik 3. <b>Sonuç yorumu:</b> bizde en düşük doğruluğu verdi. Katlarda ~80 eğitim penceresi kalıyor; hatayı düzeltmeye odaklanan bu yöntem az veride gürültüyü de öğreniyor, yani aşırı öğreniyor.</p></div>
+
+  <div class="algo"><h3>Füzyon motoru neden öğrenilmiş değil de kural tabanlı?</h3>
+    <ul>
+      <li>Çarpışma verisi yok: gerçek kaza ya da kıl payı durum kaydı olmadan bu kararı öğrenmek mümkün değil.</li>
+      <li>Güvenlik sistemlerinde öngörülebilirlik ve açıklanabilirlik öncelikli: her alarmın nedeni tek cümleyle söylenebiliyor (uygulamadaki “Neden:” satırı).</li>
+      <li>Eşikler literatüre dayanıyor: 1,5 sn kritik TTC (van der Horst ve Hogema), 2 sn yola bakmama riski (Klauer ve ark.), erken uyarının dikkatsiz sürücüye faydası (Lee ve ark.).</li>
+    </ul></div>
+
+  <h3>4.2 Hiperparametreleri neden yoğun ayarlamadık?</h3>
+  <p>Az veriyle çok sayıda hiperparametre denemek, test katlarına göre ayar yapmak anlamına gelir; sonuç yine şişer. Bu yüzden varsayılan değerlere yakın, hafif düzenlileştirilmiş ayarlar kullandık ve yedi modeli <b>aynı katlarla</b> karşılaştırdık. Veri arttıkça iç içe çapraz doğrulama (nested CV) ile ayar yapılabilir.</p>
+</section>
+
+<!-- ================= 5. SORULAR ================= -->
+<section>
+  <h2>5. Olası sorular ve cevaplar</h2>
+  <div class="qa"><p class="q">“Neden derin öğrenme kullanmadınız?”</p><p>Veri tablo şeklinde ve az; derin ağlar bu boyutta aşırı öğrenir. Model dizüstü işlemcide gerçek zamanlı çalışmalı ve açıklanabilir olmalı. Görüntüden özellik çıkarma kısmında zaten önceden eğitilmiş bir derin ağ (MediaPipe) kullanıyoruz.</p></div>
+  <div class="qa"><p class="q">“Veri çok az değil mi? Sonuç güvenilir mi?”</p><p>Evet, en büyük sınırlılığımız bu ve bunu açıkça söylüyoruz. Bu yüzden sızıntıyı önleyen bloklu doğrulama ve kişiler arası test kullandık. Tek kişilik sonuç iyimser; kişiler arası testte doğruluk düşüyor. Daha fazla kayıt topluyoruz ve web kayıt sayfası bunun için hazır.</p></div>
+  <div class="qa"><p class="q">“Neden rastgele bölme yapmadınız?”</p><p>Pencereler %75 örtüşüyor. Rastgele bölmede neredeyse aynı pencereler hem eğitimde hem testte olurdu, yani veri sızıntısı. Bunun yerine zamana göre bölüp test dilimine değen eğitim pencerelerini attık.</p></div>
+  <div class="qa"><p class="q">“Rol yapılmış uykululuk gerçeği yansıtır mı?”</p><p>Tam olarak yansıtmaz. Gerçek yorgunlukta göz kırpma daha ince değişir; UTA-RLDD gibi gerçek uykululuk veri setleri bu yüzden var. Bunu sınırlılık olarak belirttik. Videoları işleyen dönüştürücümüz hazır; erişim sağlanınca bu veri setleriyle de test edilebilir.</p></div>
+  <div class="qa"><p class="q">“Gerçek bir araçta çalışır mı?”</p><p>Sürücü izleme kısmı sıradan bir kamerayla gerçek zamanlı çalışıyor. Yol kısmı şu an simülasyon; gerçek araçta radar veya kameradan gelen mesafe ve hız verisi aynı TTC hesabına bağlanabilir. Füzyon mantığı değişmez.</p></div>
+  <div class="qa"><p class="q">“Gözlük, karanlık ortam veya başını çok çevirme ne olur?”</p><p>Gözlük çoğu zaman sorun değil. Karanlıkta normal kamera zorlanır; araçlarda bu yüzden kızılötesi kamera kullanılır. Baş çok dönünce yüz kaybolur; sistem bunu “yola bakmıyor” olarak sayar ki güvenli tarafta kalsın.</p></div>
+  <div class="qa"><p class="q">“Neden Random Forest en iyi çıktı?”</p><p>Çok ağacın oylaması gürültüyü ve tek ağacın kararsızlığını azaltıyor. Ölçekleme gerektirmiyor, doğrusal olmayan ilişkileri yakalıyor ve özellikle yeni kişiye genellemede diğer modellerden açıkça iyi.</p></div>
+  <div class="qa"><p class="q">“Lojistik regresyonun AUC'si daha yüksek; neden onu seçmediniz?”</p><p>AUC olasılıkların sıralamasını ölçer, doğruluk ise gerçek kararları. Random Forest doğrulukta ve F1'de daha iyi, AUC'de çok yakın. En önemlisi kişiler arası testte lojistik regresyon %64'e düşerken Random Forest %85 civarında kaldı.</p></div>
+  <div class="qa"><p class="q">“Füzyon gerçekten daha az gereksiz alarm üretiyor mu?”</p><p>Otomatik senaryoda: sürücü dikkatsiz ve yol güvenliyken klasik sürücü izleme sistemi alarm veriyor, füzyon sadece sessiz bilgi veriyor. Sürücü dikkatliyken klasik çarpışma uyarısı 3,9 saniyede ötüyor, füzyon 2,5 saniyeye kadar bekliyor. Sürücü dikkatsizken ise füzyon da en az klasik sistem kadar erken, 3,9 saniyede ACİL veriyor.</p></div>
+  <div class="qa"><p class="q">“Yaptığınız şeyin özgün katkısı ne?”</p><p>Sürücünün dikkat durumunu çarpışma uyarısının <i>zamanını</i> değiştirmek için kullanan, açıklanabilir ve sadece web kamerasıyla çalışan bir sistem; buna ek olarak kendi topladığımız veri seti ve sızıntısız bir karşılaştırma.</p></div>
+  <div class="qa"><p class="q">“Kişisel veri ve gizlilik?”</p><p>Video kaydedilmiyor ve hiçbir yere gönderilmiyor. Sadece göz açıklığı ve baş açısı gibi sayılar saklanıyor; katılımcılardan onay alınıyor.</p></div>
+</section>
+
+</body>
+</html>
