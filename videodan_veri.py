@@ -26,6 +26,7 @@ yaw/pitch değerleri (medyan) hesaplanır; demodaki 2 sn'lik kalibrasyonun karş
 Kullanım:
     python videodan_veri.py --kaynak rldd --klasor D:/RLDD/Fold1_part1
     python videodan_veri.py --kaynak dmd  --klasor D:/DMD/dmd/gA
+    python videodan_veri.py --kaynak ddd  --klasor /content/ddd
 Hız ayarı (varsayılan: her videodan en fazla 3 dk, saniyede 15 kare):
     python videodan_veri.py --kaynak rldd --klasor ... --dakika 5 --fps 10
 """
@@ -303,13 +304,75 @@ def dmd(args, olcer):
                 yaz(os.path.join(args.cikti, f"{kisi}_{etiket}.csv"), "dmd", kisi, etiket, o, kal)
 
 
+# ---------------------------------------------------------------------------
+# DDD (Kaggle: Driver Drowsiness Dataset, RLDD videolarından kesilmiş yüz kareleri)
+# ---------------------------------------------------------------------------
+def ddd(args, olcer):
+    """<klasör>/**/Drowsy/A0001.png ve <klasör>/**/Non Drowsy/a0001.png gibi sıralı kareler.
+    Harf(ler) = kişi, sayı = kare sırası. Kareler --kare-fps hızında bir video gibi işlenir."""
+    gruplar = {}
+    for yol in glob.glob(os.path.join(args.klasor, "**", "*"), recursive=True):
+        if os.path.splitext(yol)[1].lower() not in (".png", ".jpg", ".jpeg"):
+            continue
+        sinif_klasoru = os.path.basename(os.path.dirname(yol)).lower().replace("_", " ")
+        if sinif_klasoru.startswith("non") or "not" in sinif_klasoru or "alert" in sinif_klasoru:
+            etiket = "dikkatli"
+        elif "drows" in sinif_klasoru:
+            etiket = "uykulu"
+        else:
+            continue
+        m = re.match(r"([A-Za-z]+)[ _-]?(\d+)", os.path.basename(yol))
+        if not m:
+            continue
+        kisi = f"ddd_{m.group(1).lower()}"
+        gruplar.setdefault(kisi, {}).setdefault(etiket, []).append((int(m.group(2)), yol))
+    if not gruplar:
+        print("Kare bulunamadı. Beklenen: .../Drowsy/A0001.png ve .../Non Drowsy/a0001.png")
+        return
+    print(f"DDD: {len(gruplar)} kişi bulundu (kare hızı varsayımı: {args.kare_fps} fps)")
+    sinir = int(args.dakika * 60 * args.kare_fps)
+    olcumler = {}
+    for kisi, siniflar in sorted(gruplar.items()):
+        olcumler[kisi] = {}
+        for etiket, kareler in siniflar.items():
+            kareler.sort()
+            kareler = kareler[:sinir]
+            olcer.yeni_video()
+            o = []
+            for no, yol in kareler:
+                img = cv2.imread(yol)
+                if img is None:
+                    continue
+                # sıkı kırpılmış yüzlerde algılama için kenar boşluğu ekle
+                p = img.shape[0] // 2
+                img = cv2.copyMakeBorder(img, p, p, p, p, cv2.BORDER_CONSTANT, value=(0, 0, 0))
+                t = no / args.kare_fps
+                o.append((t,) + olcer.olc(img, t))
+            olcumler[kisi][etiket] = o
+    # Kalibrasyon: kişinin dikkatli kareleri; yoksa tüm kişilerin ortalaması
+    kal = {k: kalibrasyon(v["dikkatli"]) for k, v in olcumler.items() if "dikkatli" in v}
+    kal = {k: v for k, v in kal.items() if v}
+    if not kal:
+        print("! Hiçbir kişide yüz bulunamadı.")
+        return
+    ortalama = tuple(float(np.mean([v[i] for v in kal.values()])) for i in range(3))
+    for kisi, siniflar in sorted(olcumler.items()):
+        print(f"  {kisi}" + ("" if kisi in kal else "  (kendi dikkatli karesi yok: ortalama kalibrasyon)"))
+        for etiket, o in siniflar.items():
+            if o:
+                yaz(os.path.join(args.cikti, f"{kisi}_{etiket}.csv"), "ddd", kisi, etiket, o,
+                    kal.get(kisi, ortalama))
+
+
 def main():
     p = argparse.ArgumentParser(description="Hazır veri seti videolarını CSV'ye çevir")
-    p.add_argument("--kaynak", choices=["rldd", "dmd"], required=True)
+    p.add_argument("--kaynak", choices=["rldd", "dmd", "ddd"], required=True)
     p.add_argument("--klasor", required=True, help="veri setinin indirildiği klasör")
     p.add_argument("--cikti", default="veri")
     p.add_argument("--dakika", type=float, default=3.0, help="her video/sınıf için en fazla dakika")
     p.add_argument("--fps", type=float, default=15.0, help="saniyede işlenecek kare")
+    p.add_argument("--kare-fps", type=float, default=10.0,
+                   help="DDD: kareler arası süre varsayımı (saniyedeki kare)")
     p.add_argument("--etiketleri-listele", action="store_true", help="DMD etiket adlarını yazdır ve çık")
     args = p.parse_args()
     os.makedirs(args.cikti, exist_ok=True)
@@ -325,7 +388,7 @@ def main():
 
     t0 = time.time()
     olcer = YuzOlcer()
-    (rldd if args.kaynak == "rldd" else dmd)(args, olcer)
+    {"rldd": rldd, "dmd": dmd, "ddd": ddd}[args.kaynak](args, olcer)
     print(f"\nBitti ({(time.time() - t0) / 60:.1f} dk). Sonra:  python model_egit.py  ve  python model_karsilastir.py")
 
 
