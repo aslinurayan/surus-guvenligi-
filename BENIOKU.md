@@ -120,3 +120,10 @@ python3 model_karsilastir.py
 - Kişi kimlikleri `rldd_<no>` ve `dmd_<grup><no>` biçimindedir. Birden fazla kişi olduğunda değerlendirme otomatik olarak "bir kişiyi dışarıda bırak" yöntemine geçer.
 - `model_karsilastir.py` ayrıca **veri setleri arası test** yapar: bir kaynak test için ayrılır, model diğer kaynaklarla eğitilir. Sonuç `sonuclar/karsilastirma/kaynaklar_arasi.csv` dosyasına yazılır.
 - Her sınıf en az iki kaynaktan gelir (dikkatli: hepsi, dağınık: DMD ve kendi, uykulu: RLDD ve kendi). Böylece model sınıf yerine veri setini öğrenmez.
+
+## Tarayıcıdan kayıt: `kayit.html`
+
+Kurulum gerektirmeyen kayıt sayfası. `veri_topla.py` ile aynı ölçümleri (EAR, MAR, baş açısı) aynı kalibrasyon kurallarıyla tarayıcıda hesaplar ve aynı CSV formatını indirir. Video kaydedilmez, hiçbir yere gönderilmez.
+
+- Çevrimiçi bir adreste yayınlanınca (GitHub Pages, Netlify vb.) link olarak paylaşılabilir. Chrome veya Edge önerilir.
+- Katılımcının indirdiği `<ad>_<tarih>.csv` dosyası adı değiştirilmeden `veri/` klasörüne konur.

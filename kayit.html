@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sürücü Dikkati Veri Kaydı</title>
+<style>
+  :root {
+    --bg: #F5F3EE; --paper: #FBFAF7; --ink: #1B2230; --soft: #4A5363; --line: #D9D5CC;
+    --blue: #2F6DB5; --navy: #1F4F86; --orange: #A9560A; --green: #2E7D4F; --red: #B3261E;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #131B2A; --paper: #1B2436; --ink: #EEF0F4; --soft: #B9C1D0; --line: #2C3850;
+            --blue: #7FB0EA; --navy: #9CC2F0; --orange: #E8A55A; --green: #6CC08B; --red: #F08A84; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .sub { color: var(--soft); margin: 0 0 20px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; font-weight: 600; margin-bottom: 6px; }
+  input[type=text], select { width: 100%; padding: 10px 12px; font: inherit; color: var(--ink);
+         background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+  button { font: inherit; font-weight: 600; padding: 12px 20px; border-radius: 10px; border: 0;
+           background: var(--blue); color: #fff; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .vid { position: relative; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
+  video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+  .stage { font-size: 15px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--blue); }
+  .big { font-size: 26px; font-weight: 700; margin: 4px 0 8px; }
+  .timer { font-size: 56px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--navy); line-height: 1; }
+  .bar { height: 10px; background: var(--line); border-radius: 6px; overflow: hidden; margin: 10px 0 14px; }
+  .bar > div { height: 100%; width: 0; background: var(--blue); transition: width .2s linear; }
+  .live { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; font-variant-numeric: tabular-nums; color: var(--soft); }
+  .live b { color: var(--ink); font-weight: 600; }
+  .warn { color: var(--red); font-weight: 700; }
+  .ok { color: var(--green); font-weight: 700; }
+  ol { padding-left: 22px; margin: 8px 0; }
+  .muted { color: var(--soft); font-size: 15px; }
+  .hidden { display: none !important; }
+  .steps { display: flex; gap: 8px; margin: 10px 0 0; flex-wrap: wrap; }
+  .steps span { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; color: var(--soft); }
+  .steps span.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .steps span.done { border-color: var(--green); color: var(--green); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sürücü Dikkati Veri Kaydı</h1>
+  <p class="sub">Yapay Zekâ dersi projesi · Sürüş Güvenliği ve Kaza Erken Uyarı Motoru</p>
+
+  <!-- 1. Giriş -->
+  <section id="giris" class="card">
+    <p><b>Ne yapacaksınız?</b> Kameranın karşısında yaklaşık 4 dakika boyunca üç durumu canlandıracaksınız: <b>dikkatli</b>, <b>dikkati dağınık</b> ve <b>uykulu</b>.</p>
+    <p><b>Gizlilik:</b> Video <b>kaydedilmez ve hiçbir yere gönderilmez</b>. Tarayıcınız her karede yalnızca birkaç sayı hesaplar (göz açıklığı, ağız açıklığı, baş açısı). Kayıt bitince bu sayılar bilgisayarınıza bir CSV dosyası olarak iner; dosyayı ekibe siz gönderirsiniz.</p>
+    <ol>
+      <li>Laptop kamerası göz hizasında, yüzünüz 50–70 cm uzakta olsun.</li>
+      <li>Yüzünüz iyi aydınlansın; arkanızda pencere olmasın.</li>
+      <li>Gözlük takıyorsanız takılı kalabilir.</li>
+    </ol>
+    <div class="grid" style="margin-top:14px;">
+      <div>
+        <label for="ad">Adınız (dosya adında kullanılır)</label>
+        <input id="ad" type="text" placeholder="örneğin mehmet" autocomplete="off">
+      </div>
+      <div>
+        <label for="sure">Durum başına süre</label>
+        <select id="sure">
+          <option value="30">30 saniye</option>
+          <option value="45" selected>45 saniye (önerilen)</option>
+          <option value="60">60 saniye</option>
+          <option value="90">90 saniye</option>
+        </select>
+      </div>
+    </div>
+    <p class="row" style="margin-top:16px;">
+      <label style="font-weight:400; margin:0;"><input id="onay" type="checkbox"> Yüz ölçümlerimin (video değil) bu ders projesinde kullanılmasını kabul ediyorum.</label>
+    </p>
+    <div class="row" style="margin-top:8px;">
+      <button id="basla" disabled>Kamerayı aç ve başla</button>
+      <span id="yukleme" class="muted"></span>
+    </div>
+  </section>
+
+  <!-- 2. Kayıt -->
+  <section id="kayit" class="hidden">
+    <div class="grid">
+      <div class="card" style="padding:12px;">
+        <div class="vid"><video id="video" playsinline muted></video></div>
+        <div class="live" style="margin-top:10px;">
+          <span>Yüz</span><b id="lYuz">–</b>
+          <span>Göz açıklığı (EAR)</span><b id="lEar">–</b>
+          <span>Baş (yaw / pitch)</span><b id="lBas">–</b>
+          <span>Durum</span><b id="lDurum">–</b>
+        </div>
+      </div>
+      <div class="card">
+        <p class="stage" id="asamaAdi">Kalibrasyon</p>
+        <p class="big" id="talimat">Ekrana düz bakın, gözleriniz açık.</p>
+        <p class="timer" id="sayac">–</p>
+        <div class="bar"><div id="ilerleme"></div></div>
+        <p class="muted" id="ipucu"></p>
+        <div class="steps" id="adimlar">
+          <span data-s="kalibrasyon">Kalibrasyon</span><span data-s="dikkatli">Dikkatli</span>
+          <span data-s="daginik">Dağınık</span><span data-s="uykulu">Uykulu</span>
+        </div>
+        <div class="row" style="margin-top:16px;">
+          <button id="kalBasla">Kalibrasyonu başlat</button>
+          <button id="duraklat" class="ghost hidden">Duraklat</button>
+          <button id="yeniden" class="ghost">Baştan başla</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Bitti -->
+  <section id="bitti" class="card hidden">
+    <p class="big">Teşekkürler, kayıt tamamlandı.</p>
+    <p id="ozet" class="muted"></p>
+    <p>CSV dosyası indirildi. İnmediyse aşağıdaki düğmeye basın. Dosyayı <b>adını değiştirmeden</b> ekibe gönderin.</p>
+    <div class="row"><button id="indir">CSV dosyasını indir</button><button id="tekrar" class="ghost">Yeni kayıt</button></div>
+  </section>
+
+  <p class="muted" style="margin-top:20px;">Sorun mu var? Sayfayı Chrome veya Edge ile açın ve tarayıcının kamera iznini verin.</p>
+</main>
+
+<script type="module">
+// --- Python kodu ile aynı sabitler (surus_guvenligi_demo.py / veri_topla.py) ---
+const SOL_GOZ = [33, 160, 158, 133, 153, 144];
+const SAG_GOZ = [362, 385, 387, 263, 373, 380];
+const AGIZ = [61, 291, 13, 14];
+const BURUN = 1, SOL_YANAK = 234, SAG_YANAK = 454, ALIN = 10, CENE = 152;
+const KAL_ORNEK = 60;            // FPS*2 = 60 kare (Python ile aynı)
+const HAZIRLIK_SN = 6;
+const MP_SURUM = "0.10.14";
+const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+
+const ASAMALAR = {
+  dikkatli: { ad: "Dikkatli", talimat: "Normal bir sürücü gibi ekrana (yola) bakın.",
+              ipucu: "Doğal davranın; göz kırpmak serbest." },
+  daginik:  { ad: "Dikkati dağınık", talimat: "Telefona, yana, aşağıya bakın.",
+              ipucu: "Telefonunuzla oynayın, yan tarafa uzanın, aşağı bakın. Ekrana mümkün olduğunca az dönün." },
+  uykulu:   { ad: "Uykulu", talimat: "Gözlerinizi yavaş kırpın, 1–3 sn kapalı tutun, esneyin.",
+              ipucu: "Başınızı hafifçe öne düşürün. Davranışı abartmaktan çekinmeyin." },
+};
+
+const $ = (id) => document.getElementById(id);
+const uz = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const ear6 = (p) => (uz(p[1], p[5]) + uz(p[2], p[4])) / (2 * uz(p[0], p[3]) + 1e-6);
+const mar4 = (p) => uz(p[2], p[3]) / (uz(p[0], p[1]) + 1e-6);
+const sinir = (v) => Math.min(1, Math.max(0, v));
+const medyan = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+function basYonu(n) {
+  const burun = n[BURUN], sol = n[SOL_YANAK], sag = n[SAG_YANAK], alin = n[ALIN], cene = n[CENE];
+  const yatay = sinir((burun[0] - sol[0]) / (sag[0] - sol[0] + 1e-6));
+  const dikey = sinir((burun[1] - alin[1]) / (cene[1] - alin[1] + 1e-6));
+  return [(yatay - 0.5) * 180, (dikey - 0.55) * 180];
+}
+
+let landmarker = null, video = $("video"), akis = null;
+let durum = "bekle";             // bekle | kalibrasyon | hazirlik | kayit | bitti
+let plan = [], planIdx = -1, kalan = 0, duraklatildi = false;
+let kalOrnek = [], earEsik = 0.21, yaw0 = 0, pitch0 = 0;
+let satirlar = [], t0 = 0, sonZaman = 0, sonVideoTs = -1, csvMetin = "", dosyaAdi = "";
+let sonVideoZaman = -1;
+let son = { yuz: 0, ear: 0, mar: 0, yaw: 0, pitch: 0 };
+
+$("ad").addEventListener("input", kontrol);
+$("onay").addEventListener("change", kontrol);
+function kontrol() { $("basla").disabled = !($("ad").value.trim() && $("onay").checked); }
+
+function guvenliAd(s) {
+  const tr = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", Ç: "c", Ğ: "g", İ: "i", Ö: "o", Ş: "s", Ü: "u" };
+  return s.trim().replace(/[çğıöşüÇĞİÖŞÜ]/g, (c) => tr[c]).toLowerCase().replace(/[^a-z0-9]+/g, "") || "kisi";
+}
+
+$("basla").addEventListener("click", async () => {
+  $("basla").disabled = true;
+  $("yukleme").textContent = "Yüz modeli yükleniyor…";
+  try {
+    const vision = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_SURUM}/vision_bundle.mjs`);
+    const fileset = await vision.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_SURUM}/wasm`);
+    landmarker = await vision.FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" },
+      runningMode: "VIDEO", numFaces: 1,
+      minFaceDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
+    });
+    $("yukleme").textContent = "Kamera açılıyor…";
+    akis = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    video.srcObject = akis;
+    await video.play();
+  } catch (e) {
+    $("yukleme").innerHTML = "";
+    $("yukleme").append(Object.assign(document.createElement("span"), {
+      className: "warn", textContent: "Başlatılamadı: " + (e && e.message ? e.message : e) + ". Kamera iznini kontrol edin." }));
+    $("basla").disabled = false;
+    return;
+  }
+  $("giris").classList.add("hidden");
+  $("kayit").classList.remove("hidden");
+  hazirla();
+  requestAnimationFrame(dongu);
+});
+
+function hazirla() {
+  const sure = Number($("sure").value);
+  plan = [{ tur: "kalibrasyon", sn: 4 }];
+  for (const e of ["dikkatli", "daginik", "uykulu"]) plan.push({ tur: "hazirlik", etiket: e, sn: HAZIRLIK_SN }, { tur: "kayit", etiket: e, sn: sure });
+  planIdx = -1; durum = "bekle"; kalOrnek = []; satirlar = []; duraklatildi = false;
+  $("asamaAdi").textContent = "Kalibrasyon";
+  $("talimat").textContent = "Ekrana düz bakın, gözleriniz açık. Hazır olunca düğmeye basın.";
+  $("ipucu").textContent = "Sistem 2 saniye boyunca açık göz ve düz bakış değerlerinizi ölçer.";
+  $("sayac").textContent = "–"; $("ilerleme").style.width = "0";
+  $("kalBasla").classList.remove("hidden"); $("duraklat").classList.add("hidden");
+  adimlariGoster(null);
+}
+
+function adimlariGoster(aktif) {
+  const sira = ["kalibrasyon", "dikkatli", "daginik", "uykulu"];
+  const ai = sira.indexOf(aktif);
+  document.querySelectorAll("#adimlar span").forEach((s, i) => {
+    s.className = i === ai ? "on" : (ai > i ? "done" : "");
+  });
+}
+
+$("kalBasla").addEventListener("click", () => {
+  kalOrnek = []; durum = "kalibrasyon"; planIdx = 0; kalan = plan[0].sn;
+  $("kalBasla").classList.add("hidden");
+  $("talimat").textContent = "Düz bakın, gözleriniz açık…";
+  adimlariGoster("kalibrasyon");
+});
+$("duraklat").addEventListener("click", () => {
+  duraklatildi = !duraklatildi;
+  $("duraklat").textContent = duraklatildi ? "Devam et" : "Duraklat";
+});
+$("yeniden").addEventListener("click", hazirla);
+$("tekrar").addEventListener("click", () => location.reload());
+$("indir").addEventListener("click", indir);
+
+function olc() {
+  const ts = Math.max(sonVideoTs + 1, Math.round(performance.now()));
+  sonVideoTs = ts;
+  const s = landmarker.detectForVideo(video, ts);
+  if (!s.faceLandmarks || !s.faceLandmarks.length) { son.yuz = 0; return; }
+  const w = video.videoWidth, h = video.videoHeight;
+  // Python tarafı görüntüyü aynalıyor (cv2.flip); aynı geometriyi elde etmek için x'i ters çevir
+  const n = s.faceLandmarks[0].map((p) => [(1 - p.x) * w, p.y * h]);
+  son.yuz = 1;
+  son.ear = (ear6(SOL_GOZ.map((i) => n[i])) + ear6(SAG_GOZ.map((i) => n[i]))) / 2;
+  son.mar = mar4(AGIZ.map((i) => n[i]));
+  [son.yaw, son.pitch] = basYonu(n);
+}
+
+function dongu(zaman) {
+  if (durum === "bitti") return;
+  const dt = sonZaman ? Math.min(0.1, (zaman - sonZaman) / 1000) : 0;
+  sonZaman = zaman;
+  // yalnızca kameradan YENİ bir kare geldiğinde ölç ve kaydet (60 Hz ekranda aynı kare iki kez yazılmasın)
+  const yeniKare = video.readyState >= 2 && video.currentTime !== sonVideoZaman;
+  if (yeniKare) { sonVideoZaman = video.currentTime; olc(); }
+
+  const yaw = son.yaw - yaw0, pitch = son.pitch - pitch0;
+  $("lYuz").textContent = son.yuz ? "bulundu" : "bulunamadı";
+  $("lYuz").className = son.yuz ? "ok" : "warn";
+  $("lEar").textContent = son.yuz ? son.ear.toFixed(3) + (durum !== "bekle" && durum !== "kalibrasyon" ? `  (eşik ${earEsik.toFixed(2)})` : "") : "–";
+  $("lBas").textContent = son.yuz ? `${yaw.toFixed(0)}° / ${pitch.toFixed(0)}°` : "–";
+  const bakmiyor = !son.yuz || Math.abs(yaw) > 25 || Math.abs(pitch) > 20;
+  const kapali = son.yuz && son.ear < earEsik;
+  const kalibreli = planIdx > 0;
+  $("lDurum").textContent = !kalibreli ? "kalibrasyon bekleniyor" : bakmiyor ? "YOLA BAKMIYOR" : kapali ? "gözler kapalı" : "yola bakıyor";
+  $("lDurum").className = kalibreli && (bakmiyor || kapali) ? "warn" : "";
+
+  const a = plan[planIdx];
+  if (durum === "kalibrasyon") {
+    if (son.yuz && yeniKare) kalOrnek.push([son.ear, son.yaw, son.pitch]);
+    if (kalOrnek.length >= KAL_ORNEK) {
+      earEsik = Math.max(0.12, 0.72 * medyan(kalOrnek.map((k) => k[0])));
+      yaw0 = medyan(kalOrnek.map((k) => k[1]));
+      pitch0 = medyan(kalOrnek.map((k) => k[2]));
+      kalan -= dt;
+    }
+    $("sayac").textContent = kalOrnek.length < KAL_ORNEK ? "…" : Math.ceil(Math.max(0, kalan));
+    $("ilerleme").style.width = (100 * Math.min(1, kalOrnek.length / KAL_ORNEK)) + "%";
+    if (kalOrnek.length >= KAL_ORNEK && kalan <= 0) { t0 = performance.now(); ileri(); }
+  } else if (durum === "hazirlik" || durum === "kayit") {
+    if (!duraklatildi) kalan -= dt;
+    if (durum === "kayit" && !duraklatildi && yeniKare) {
+      const earRef = earEsik / 0.72;
+      satirlar.push([kisiAd, a.etiket, ((performance.now() - t0) / 1000).toFixed(3), son.yuz,
+        son.ear.toFixed(4), earRef.toFixed(4), son.mar.toFixed(4),
+        son.yuz ? yaw.toFixed(2) : "0.00", son.yuz ? pitch.toFixed(2) : "0.00"]);
+      if (a.etiket === "dikkatli" && bakmiyor && son.yuz) {
+        $("ipucu").textContent = "Uyarı: düz bakarken “YOLA BAKMIYOR” görünüyorsa kalibrasyon kaymış olabilir. “Baştan başla” ile yeniden kalibre edin.";
+      }
+    }
+    $("sayac").textContent = Math.ceil(Math.max(0, kalan));
+    $("ilerleme").style.width = (100 * (1 - Math.max(0, kalan) / a.sn)) + "%";
+    if (kalan <= 0) ileri();
+  }
+  requestAnimationFrame(dongu);
+}
+
+let kisiAd = "kisi";
+function ileri() {
+  planIdx++;
+  if (planIdx >= plan.length) return bitir();
+  const a = plan[planIdx]; kalan = a.sn; durum = a.tur;
+  kisiAd = guvenliAd($("ad").value);
+  const bilgi = ASAMALAR[a.etiket];
+  adimlariGoster(a.etiket);
+  $("duraklat").classList.remove("hidden");
+  if (a.tur === "hazirlik") {
+    $("asamaAdi").textContent = "Hazırlanın · sıradaki: " + bilgi.ad;
+    $("talimat").textContent = bilgi.talimat;
+    $("ipucu").textContent = bilgi.ipucu;
+  } else {
+    $("asamaAdi").textContent = "Kayıt · " + bilgi.ad;
+    $("talimat").textContent = bilgi.talimat;
+    $("ipucu").textContent = bilgi.ipucu;
+  }
+}
+
+function zamanDamgasi() {
+  const d = new Date(), p = (x) => String(x).padStart(2, "0");
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
+function bitir() {
+  durum = "bitti";
+  if (akis) akis.getTracks().forEach((t) => t.stop());
+  const baslik = "kisi,etiket,zaman_s,yuz_var,ear,ear_ref,mar,yaw,pitch";
+  csvMetin = [baslik, ...satirlar.map((r) => r.join(","))].join("\n") + "\n";
+  dosyaAdi = `${kisiAd}_${zamanDamgasi()}.csv`;
+  const yuzOrani = satirlar.length ? satirlar.filter((r) => r[3] === 1).length / satirlar.length : 0;
+  const sayim = { dikkatli: 0, daginik: 0, uykulu: 0 };
+  satirlar.forEach((r) => sayim[r[1]]++);
+  $("ozet").textContent = `${dosyaAdi} · ${satirlar.length} kare (dikkatli ${sayim.dikkatli}, dağınık ${sayim.daginik}, uykulu ${sayim.uykulu}) · yüz bulunma %${Math.round(100 * yuzOrani)}`;
+  $("kayit").classList.add("hidden");
+  $("bitti").classList.remove("hidden");
+  indir();
+}
+
+function indir() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csvMetin], { type: "text/csv" }));
+  a.download = dosyaAdi;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+</script>
+</body>
+</html>
