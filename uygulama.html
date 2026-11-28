@@ -84,6 +84,7 @@
         <p class="ttl">Füzyon karar motoru</p>
         <p class="keys" style="margin-top:0">Uyarlanmış TTC eşiği: <b id="esik">2.5 sn</b> (dikkatli 2.5 · dikkatsiz 4.0)</p>
         <div class="level"><div class="badge" id="badge">NORMAL</div><b id="mesaj">Risk yok</b></div>
+        <p class="keys" id="neden" style="margin-top:8px">Neden: –</p>
         <p class="ttl" style="margin-top:14px">Sesli alarm sayısı (bu oturum)</p>
         <div class="counts">
           <div><b id="cF">0</b><span>Füzyon</span></div>
@@ -138,7 +139,9 @@ class Surucu {
     this.goz = 0; this.bak = 0; this.yuzYok = 0; this.esneme = 0; this.perclos = []; this.dikkat = 1;
     this.zGoz = 0; this.zBak = 0; this.kalibrasyonuSifirla();
   }
-  kalibrasyonuSifirla() { this.kal = []; this.kalBitti = false; this.esik = 0.21; this.yaw0 = 0; this.pitch0 = 0; }
+  kalibrasyonuSifirla() { this.kal = []; this.kalBitti = false; this.esik = 0.21; this.yaw0 = 0; this.pitch0 = 0; this.kalT = 0; }
+  // kalibrasyon aşaması: 0-3 sn geri sayım (ölçüm yok), 3-5 sn ölçüm
+  get kalGeriSayim() { return Math.max(0, 3 - this.kalT); }
   async kameraAc() {
     const vision = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP}/vision_bundle.mjs`);
     const fs = await vision.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP}/wasm`);
@@ -151,12 +154,13 @@ class Surucu {
   }
   kameraKapat() { if (this.akis) this.akis.getTracks().forEach((t) => t.stop()); this.akis = null; this.mod = "klavye"; }
   guncelle(dt, t, tus) {
+    if (this.mod === "kamera" && !this.kalBitti) this.kalT += dt;
     if (this.mod === "kamera") this._kamera(dt); else this._klavye(tus);
     this.zGoz = tus.goz ? this.zGoz + dt : 0; this.zBak = tus.bak ? this.zBak + dt : 0;
     this.goz = Math.max(this.goz, this.zGoz); this.bak = Math.max(this.bak, this.zBak);
     this.perclos.push([t, this.goz > 0 ? 1 : 0]);
     while (this.perclos.length && this.perclos[0][0] < t - 30) this.perclos.shift();
-    this.dikkat = this._skor();
+    this.dikkat = (this.mod === "kamera" && !this.kalBitti) ? 1 : this._skor();
   }
   _klavye(tus) { this.yuz = true; this.ear = tus.goz ? 0.08 : 0.30; this.mar = 0.05; this.yaw = tus.bak ? 45 : 0; this.pitch = 0; this.goz = 0; this.bak = 0; }
   _kamera(dt) {
@@ -182,8 +186,8 @@ class Surucu {
     const dikey = clamp((n[BURUN][1] - n[ALIN][1]) / (n[CENE][1] - n[ALIN][1] + 1e-6), 0, 1);
     const yaw = (yatay - 0.5) * 180, pitch = (dikey - 0.55) * 180;
     if (!this.kalBitti) {
-      this.kal.push([this.ear, yaw, pitch]);
-      if (this.kal.length >= 60) {
+      if (this.kalT >= 3) this.kal.push([this.ear, yaw, pitch]);
+      if (this.kalT >= 5 && this.kal.length >= 20) {
         this.esik = Math.max(0.12, 0.72 * medyan(this.kal.map((k) => k[0])));
         this.yaw0 = medyan(this.kal.map((k) => k[1])); this.pitch0 = medyan(this.kal.map((k) => k[2]));
         this.kalBitti = true;
@@ -281,6 +285,14 @@ class Fuzyon {
     else if (dikkatsiz) s = 1;
     else s = 0;
     this.seviye = s; this.mesaj = m || MESAJ[s];
+    const ttcY = isFinite(ttc) ? ttc.toFixed(1) + " sn" : "∞", dk = `dikkat ${dikkat.toFixed(2)}`;
+    this.neden = ttc < 1.5 ? `TTC ${ttcY} < 1.5 sn (kritik, her durumda acil)`
+      : (riskli && dikkatsiz) ? `${ttc < this.esik ? `TTC ${ttcY} < eşik ${this.esik.toFixed(1)} sn` : `takip süresi ${sim.takip.toFixed(1)} sn < 0.6 sn`} ve sürücü dikkatsiz (${dk})`
+      : uyku ? `gözler ${sr.goz.toFixed(1)} sn kapalı (≥ 1.5 sn)`
+      : riskli ? (ttc < this.esik ? `TTC ${ttcY} < eşik ${this.esik.toFixed(1)} sn` : `takip süresi ${sim.takip.toFixed(1)} sn < 0.6 sn (çok yakın)`)
+      : uzunBak ? `${sr.bak.toFixed(1)} sn yola bakmama (≥ 3 sn)`
+      : dikkatsiz ? `sürücü dikkatsiz (${dk} < 0.50), yol güvenli`
+      : `yol güvenli, sürücü dikkatli (${dk})`;
     const d = { f: s >= 2, y: ttc < 4.0, s: dikkatsiz };
     for (const k in d) { if (d[k] && !this.onceki[k]) this.sayac[k]++; this.onceki[k] = d[k]; }
     return s;
@@ -370,8 +382,9 @@ function dongu(zaman) {
   if (mod === "otomatik") otomatikSenaryo(gecen, tus, dt);
   if (sim.carpisma) { carpSure += dt; if (carpSure > 3) sifirla(); } else carpSure = 0;
   surucu.guncelle(dt, gecen, tus);
-  sim.guncelle(dt, tus);
-  const s = motor.karar(surucu.dikkat, sim, surucu);
+  const kalibreEdiliyor = surucu.mod === "kamera" && !surucu.kalBitti;
+  if (!kalibreEdiliyor) sim.guncelle(dt, tus);
+  const s = kalibreEdiliyor ? 0 : motor.karar(surucu.dikkat, sim, surucu);
   ses(s, zaman / 1000);
   ciz(s); panel(s);
   requestAnimationFrame(dongu);
@@ -429,6 +442,14 @@ function ciz(s) {
     yazi(motor.mesaj, W / 2, H - 44, 28, "#11151C", "center", true);
   }
   if (s === 3) { g.strokeStyle = RENK[3]; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10); }
+  if (surucu.mod === "kamera" && !surucu.kalBitti) {
+    g.fillStyle = "rgba(0,0,0,.72)"; g.fillRect(0, 0, W, H);
+    yazi("KALİBRASYON", W / 2, H / 2 - 60, 40, "#F0C440", "center", true);
+    yazi("Bu yol ekranına, sürüş sırasında bakacağınız gibi bakın.", W / 2, H / 2 - 16, 20, "#EBEEF2", "center");
+    yazi("Gözleriniz açık, başınız düz.", W / 2, H / 2 + 12, 20, "#EBEEF2", "center");
+    const gs = surucu.kalGeriSayim;
+    yazi(gs > 0 ? `${Math.ceil(gs)}` : (surucu.yuz ? "ölçülüyor…" : "yüz bulunamadı"), W / 2, H / 2 + 72, gs > 0 ? 56 : 28, surucu.yuz || gs > 0 ? "#EBEEF2" : RENK[3], "center", true);
+  }
   if (sim.carpisma) {
     g.fillStyle = "rgba(0,0,0,.65)"; g.fillRect(0, 0, W, H);
     yazi("ÇARPIŞMA!", W / 2, H / 2 - 10, 56, RENK[3], "center", true);
@@ -446,10 +467,11 @@ function panel(s) {
   const d = sr.dikkat, renk = d > 0.7 ? RENK[0] : d > 0.4 ? RENK[1] : RENK[3];
   $("skor").textContent = d.toFixed(2); $("skor").style.color = renk;
   $("skorBar").style.width = (100 * d) + "%"; $("skorBar").style.background = renk;
-  $("kalMsg").textContent = sr.mod === "kamera" ? (sr.kalBitti ? `Kalibre edildi (EAR eşik = ${sr.esik.toFixed(2)}). Gerekirse C ile yenileyin.` : "Kalibrasyon: 2 sn düz bakın, gözler açık…") : "";
+  $("kalMsg").textContent = sr.mod === "kamera" ? (sr.kalBitti ? `Kalibre edildi (EAR eşik = ${sr.esik.toFixed(2)}). Uyarılar yanlış geliyorsa yol ekranına bakarak C ile yeniden kalibre edin.` : "Kalibrasyon: yol ekranına düz bakın, gözler açık…") : "";
   $("esik").textContent = `${motor.esik.toFixed(1)} sn`;
   $("badge").textContent = AD[s]; $("badge").style.background = RENK[s];
   $("mesaj").textContent = motor.mesaj;
+  $("neden").textContent = "Neden: " + (motor.neden || "–");
   $("cF").textContent = motor.sayac.f; $("cY").textContent = motor.sayac.y; $("cS").textContent = motor.sayac.s;
 }
 ciz(0); panel(0);
