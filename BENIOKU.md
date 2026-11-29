@@ -145,3 +145,11 @@ Son güncelleme: kayıt sayfası yayında.
 | 3 · Veri setleri arası (kendi ↔ RLDD) | `python3 veri_setleri_arasi.py` | `sonuclar/deney3_veri_setleri_arasi/` |
 
 `--kaynak`, kişi adının `_` öncesindeki ön eke göre filtreler (`rldd_...` → `rldd`; ön eki olmayan kendi kayıtlarımız → `kendi`).
+
+## Eğitilmiş modeli uygulamaya aktarmak
+
+```bash
+python3 model_disa_aktar.py
+```
+
+Deney 1'deki lojistik regresyonu kendi veri setimizin tamamıyla eğitir. Parametreleri `web/dikkat_modeli.json` dosyasına yazar ve `web/uygulama.html` içine gömer. Uygulama her 0,5 saniyede son 2 saniyeden `ozellikler.py` ile birebir aynı 20 özelliği hesaplar; füzyon motoru dikkat skoru olarak modelin "dikkatli" olasılığını kullanır. Panelden kaynak "Kurallar" olarak da seçilebilir. Yeni kayıt eklendiğinde bu komutu tekrar çalıştırmak yeterlidir.
