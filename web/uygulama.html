@@ -43,6 +43,7 @@
   .start h2 { margin: 0 0 8px; }
   .start p { color: var(--soft); }
   .hidden { display: none !important; }
+  .sesli { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: 14px; padding: 0 6px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -50,6 +51,7 @@
   <header>
     <h1>Sürüş Güvenliği ve Kaza Erken Uyarı Motoru</h1>
     <div class="btns">
+      <label class="sesli"><input type="checkbox" id="sesli" checked> Sesli uyarı (Türkçe)</label>
       <select id="mod" aria-label="Mod">
         <option value="kamera">Kamera modu</option>
         <option value="klavye">Kamerasız (D / S tuşları)</option>
@@ -315,7 +317,41 @@ function ton(frek, sure, hacim, sonum) {
   g.gain.exponentialRampToValueAtTime(0.0001, t + (sonum ? sure : sure * 1.02));
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + sure + 0.02);
 }
+// ---- Türkçe sesli uyarı (tarayıcının yerleşik konuşma sentezi) ----
+const SOZ = {
+  "Dikkatiniz dağıldı - yola bakın": "Dikkatiniz dağıldı, yola bakın.",
+  "Öndeki araca yaklaşıyorsunuz": "Öndeki araca yaklaşıyorsunuz.",
+  "FREN YAPIN!  ÇARPIŞMA RİSKİ": "Fren yapın! Çarpışma riski!",
+  "UYANIN!  Gözleriniz kapalı": "Uyanın! Gözleriniz kapalı.",
+  "Yola bakın! (3 sn'dir bakmıyorsunuz)": "Yola bakın!",
+};
+let trSes = null, sonSoz = "", sonSozZaman = 0;
+function sesleriYukle() {
+  if (!window.speechSynthesis) return;
+  const v = speechSynthesis.getVoices();
+  trSes = v.find((x) => x.lang && x.lang.toLowerCase().startsWith("tr")) || null;
+}
+if (window.speechSynthesis) { sesleriYukle(); speechSynthesis.onvoiceschanged = sesleriYukle; }
+const sesliAcik = () => !!window.speechSynthesis && $("sesli").checked;
+function konus(metin) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();                       // eski cümleyi kes, en güncel uyarı duyulsun
+  const u = new SpeechSynthesisUtterance(metin);
+  u.lang = "tr-TR"; u.rate = 1.1;
+  if (trSes) u.voice = trSes;
+  speechSynthesis.speak(u);
+}
+function sesliUyari(s, now) {
+  if (s === 0) { if (sonSoz) { speechSynthesis.cancel(); sonSoz = ""; } return; }
+  const metin = SOZ[motor.mesaj] || motor.mesaj;
+  const tekrar = s === 3 ? 3.5 : s === 2 ? 6 : Infinity;   // acil uyarı sürerse 3,5 sn'de bir tekrarla
+  if (metin !== sonSoz || now - sonSozZaman > tekrar) {
+    ton(s >= 2 ? 1200 : 660, 0.12, s >= 2 ? 0.3 : 0.2, s < 2);   // kısa dikkat tonu, ardından cümle
+    konus(metin); sonSoz = metin; sonSozZaman = now;
+  }
+}
 function ses(s, now) {
+  if (sesliAcik()) { sesliUyari(s, now); oncekiSeviye = s; return; }
   if (s === 1 && oncekiSeviye === 0) ton(660, 0.15, 0.25, true);
   const aralik = { 3: 0.25, 2: 0.7 }[s];
   if (aralik && now - sonBip > aralik) { ton(1200, 0.15, 0.3, false); sonBip = now; }
@@ -332,6 +368,7 @@ function sifirla() { sim.sifirla(); motor = new Fuzyon(); surucu.perclos = []; c
 async function baslat(m) {
   $("startMsg").textContent = "";
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch { ac = null; }
+  if (sesliAcik()) konus("Sesli uyarılar açık.");   // ilk konuşma bir tıklamayla başlamalı (tarayıcı kuralı)
   if (m === "kamera" && surucu.mod !== "kamera") {
     $("startMsg").textContent = "Yüz modeli ve kamera açılıyor…";
     try { await surucu.kameraAc(); }
@@ -354,6 +391,7 @@ $("mod").addEventListener("change", (e) => baslat(e.target.value));
 $("btnFren").addEventListener("click", () => sim.aniFren());
 $("btnKal").addEventListener("click", () => surucu.kalibrasyonuSifirla());
 $("btnSifirla").addEventListener("click", sifirla);
+$("sesli").addEventListener("change", () => { if (!$("sesli").checked && window.speechSynthesis) speechSynthesis.cancel(); sonSoz = ""; });
 
 addEventListener("keydown", (e) => {
   if (e.target.tagName === "SELECT") return;
