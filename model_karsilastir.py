@@ -60,7 +60,7 @@ def main():
     siniflar = [s for s in SINIFLAR if s in set(y)]
     adlar = [SINIF_ADLARI[s] for s in siniflar]
     yontem, katlar = katlari_olustur(kisi, blok_no, aralik)
-    Y = label_binarize(y, classes=siniflar)
+    Y = (y[:, None] == np.array(siniflar)[None, :]).astype(int)   # tek-sıcak (2 sınıfta da 2 sütun)
 
     # ---------- Modeller ----------
     sonuc, olasiliklar, tahminler = {}, {}, {}
@@ -78,7 +78,7 @@ def main():
         tahminler[ad], olasiliklar[ad] = tahmin, olas
     kural = np.array([kural_tahmini(x) for x in X])
     tahminler = {"Rule-based (baseline)": kural, **tahminler}
-    olasiliklar["Rule-based (baseline)"] = label_binarize(kural, classes=siniflar).astype(float)
+    olasiliklar["Rule-based (baseline)"] = (kural[:, None] == np.array(siniflar)[None, :]).astype(float)
 
     for ad, t in tahminler.items():
         sonuc[ad] = {
@@ -86,7 +86,8 @@ def main():
             "precision": precision_score(y, t, labels=siniflar, average="macro", zero_division=0),
             "recall": recall_score(y, t, labels=siniflar, average="macro", zero_division=0),
             "f1": f1_score(y, t, labels=siniflar, average="macro", zero_division=0),
-            "roc_auc": roc_auc_score(Y, olasiliklar[ad], average="macro", multi_class="ovr"),
+            "roc_auc": (roc_auc_score(Y[:, 1], olasiliklar[ad][:, 1]) if len(siniflar) == 2
+                        else roc_auc_score(Y, olasiliklar[ad], average="macro", multi_class="ovr")),
         }
 
     with open(os.path.join(args.cikti, "metrikler.csv"), "w", newline="", encoding="utf-8") as f:
