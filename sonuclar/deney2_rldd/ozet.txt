@@ -1,0 +1,26 @@
+Yöntem: Bir kişiyi dışarıda bırak (leave-one-person-out)
+Pencere: 14272  |  kare (yüz görünen): 207424
+Sınıf dağılımı (pencere): Dikkatli=7154, Uykulu=7118
+Sınıf dağılımı (kare): Dikkatli=104890, Uykulu=102534
+Kaynak x sınıf (pencere): rldd: Dikkatli=7154, Uykulu=7118 (12 kişi)
+
+Model                       Acc   Prec    Rec     F1    AUC
+Rule-based (baseline)     0.527  0.767  0.526  0.485  0.571
+Logistic Regression       0.664  0.672  0.664  0.660  0.670
+k-NN (k=5)                0.615  0.620  0.615  0.611  0.644
+SVM (RBF)                 0.684  0.696  0.683  0.678  0.738
+Decision Tree             0.610  0.616  0.609  0.604  0.649
+Random Forest             0.655  0.661  0.654  0.651  0.698
+Gradient Boosting         0.661  0.668  0.661  0.658  0.710
+
+Random Forest özellik önemi (ilk 10):
+  ear_ort               0.133
+  yaw_abs_ort           0.108
+  yaw_abs_max           0.094
+  pitch_min             0.077
+  mar_max               0.076
+  pitch_max             0.070
+  pitch_ort             0.069
+  mar_ort               0.065
+  en_uzun_kapali_sn     0.057
+  ear_min               0.056

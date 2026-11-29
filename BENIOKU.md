@@ -135,3 +135,13 @@ Kayıt bitince sayfa CSV'yi bir Apps Script adresine gönderir; script dosyayı 
 2. GitHub → Settings → Developer settings → **Fine-grained tokens**: yalnızca bu repo, **Contents: Read and write**. Apps Script'te **Proje Ayarları → Script Özellikleri** bölümüne `GITHUB_TOKEN` adıyla ekleyin. Token'ı koda yazmayın.
 3. **Dağıt → Yeni dağıtım → Web uygulaması**: "Şu kullanıcı olarak çalıştır: Ben", "Erişimi olanlar: Herkes". Çıkan `/exec` adresini `web/kayit.html` içindeki `KAYIT_URL` değerine yazın.
 Son güncelleme: kayıt sayfası yayında.
+
+## Deneyler (sunumdaki sonuçlar)
+
+| Deney | Komut | Çıktı |
+|---|---|---|
+| 1 · Kendi veri setimiz, 3 sınıf, bir kişiyi dışarıda bırak | `python3 model_karsilastir.py --kaynak kendi --cikti sonuclar/deney1_kendi` | `sonuclar/deney1_kendi/` |
+| 2 · UTA-RLDD, uyanık/uykulu, bir kişiyi dışarıda bırak | `python3 model_karsilastir.py --kaynak rldd --cikti sonuclar/deney2_rldd` | `sonuclar/deney2_rldd/` |
+| 3 · Veri setleri arası (kendi ↔ RLDD) | `python3 veri_setleri_arasi.py` | `sonuclar/deney3_veri_setleri_arasi/` |
+
+`--kaynak`, kişi adının `_` öncesindeki ön eke göre filtreler (`rldd_...` → `rldd`; ön eki olmayan kendi kayıtlarımız → `kendi`).

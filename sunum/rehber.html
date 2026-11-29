@@ -56,7 +56,7 @@
     Bölüm 1'de üç kişilik görev dağılımı var. Bölüm 2'de her slayt için okunabilecek konuşma metni taslağı yer alıyor. Metinler ezberlemek için değil, ne söyleneceğini bilmek için. Kendi cümlelerinizle anlatmanız daha doğal olur. Bölüm 3 slaytlardaki terimleri ve grafikleri, Bölüm 4 kullandığımız algoritmaları ve neden seçtiğimizi açıklıyor. Bölüm 5, hocanın sorabileceği sorulara hazırlık.
   </div>
   <div class="note">
-    <b>Sayılar hakkında:</b> Metinlerdeki sonuç değerleri (doğruluk %92.4, ROC-AUC 0.977 vb.) slaytların şu anki sürümündeki, <b>tek kişilik ilk kayda</b> dayanan değerlerdir. Yeni kayıtlarla model yeniden çalıştırılınca slaytlar ve bu rehber güncellenecek. Sunumda her zaman slayttaki güncel sayıyı söyleyin. 2 kişiyle yapılan ilk kişiler arası testte Random Forest <b>%84.7</b> doğruluk verdi.
+    <b>Sayılar hakkında:</b> Metinlerdeki sonuçlar slaytların güncel sürümüyle aynıdır: kendi veri setimiz 7 kişi (Deney 1), UTA-RLDD 12 kişi (Deney 2) ve veri setleri arası test (Deney 3). Hepsi bir kişiyi dışarıda bırakarak, yani modelin hiç görmediği kişiler üzerinde ölçüldü. Yeni kayıt eklenirse sayılar az değişebilir; sunumda her zaman slayttaki sayıyı söyleyin.
   </div>
   <h3>İçindekiler</h3>
   <ol class="toc">
@@ -75,13 +75,13 @@
   <table>
     <tr><th style="width:18%">Kişi</th><th style="width:16%">Slaytlar</th><th style="width:12%">Süre</th><th>Konu</th></tr>
     <tr><td><b>1. kişi</b></td><td>1–9</td><td>~5 dk</td><td>Kapak, içerik, motivasyon, araştırma sorusu, sistem şeması, literatür taraması (4 slayt)</td></tr>
-    <tr><td><b>2. kişi</b></td><td>10–17</td><td>~5 dk</td><td>Yüz sinyalleri, veri toplama, tanımlayıcı istatistik, dağılımlar, özellikler, modeller ve hiperparametreler, doğrulama, sonuç tablosuna giriş</td></tr>
-    <tr><td><b>3. kişi</b></td><td>18–25</td><td>~5 dk</td><td>ROC, karışıklık matrisi, özellik önemi, füzyon motoru, <b>canlı demo</b>, literatürle karşılaştırma, sonuç, kaynaklar</td></tr>
+    <tr><td><b>2. kişi</b></td><td>10–17</td><td>~5 dk</td><td>Yüz sinyalleri, iki veri kaynağı, tanımlayıcı istatistik, dağılımlar, özellikler, modeller ve hiperparametreler, üç deney, Deney 1 sonuç tablosu</td></tr>
+    <tr><td><b>3. kişi</b></td><td>18–25</td><td>~5 dk</td><td>Deney 1 hataları (karışıklık matrisi), Deney 2 (RLDD), Deney 3 (veri setleri arası), füzyon motoru, <b>canlı demo</b>, literatürle karşılaştırma, sonuç, kaynaklar</td></tr>
   </table>
   <h3>Geçiş cümleleri</h3>
   <ul>
     <li><b>1 → 2:</b> “Peki sürücünün dikkatini kameradan nasıl ölçüyoruz ve modelimizi hangi veriyle eğittik? Bunu arkadaşım anlatacak.”</li>
-    <li><b>2 → 3:</b> “En iyi sonucu Random Forest verdi. Sonuçların ayrıntılarını ve sistemin canlı halini arkadaşım gösterecek.”</li>
+    <li><b>2 → 3:</b> “Öğrenen modeller kuralları geçiyor. Bu farkın nereden geldiğini, gerçek uykululuk verisindeki sonuçları ve sistemin canlı halini arkadaşım gösterecek.”</li>
   </ul>
   <h3>Prova kontrol listesi</h3>
   <ul>
@@ -134,51 +134,51 @@
   <div class="slide"><div class="hdr">Slayt 10 — Yüz sinyalleri <span>0:45</span></div>
     <p class="say">Yüzden dört sinyal çıkarıyoruz. EAR, göz açıklık oranı: göz kapandıkça sıfıra yaklaşıyor ve her kişinin kendi açık göz değerine göre normalize ediliyor. MAR, ağız açıklık oranı: 0,6'nın üstü esneme sayılıyor. Baş açısı: sağa-sola dönüş yaw, yukarı-aşağı pitch; yaw 25 dereceyi ya da pitch 20 dereceyi geçerse yola bakmıyor kabul ediyoruz. PERCLOS: son 30 saniyede gözün kapalı olduğu oran. Dördünün de fiziksel bir anlamı var; bu, bir güvenlik sisteminde her alarmın nedenini açıklayabilmemizi sağlıyor.</p></div>
 
-  <div class="slide"><div class="hdr">Slayt 11 — Veri toplama <span>0:45</span></div>
-    <p class="say">Veri setimizi kendimiz oluşturduk. Kayıt programı katılımcıyı sırayla yönlendiriyor: önce kalibrasyon, sonra dikkatli, dikkati dağınık ve uykulu davranış. Her karede yüz ölçümleri etiketiyle birlikte bir CSV dosyasına yazılıyor. Video saklanmıyor, sadece sayılar; bu gizlilik açısından da önemli. Ayrıca kurulum gerektirmeyen bir web kayıt sayfası hazırladık; katılımcılar linke tıklayarak kayıt verebiliyor.</p></div>
+  <div class="slide"><div class="hdr">Slayt 11 — İki veri kaynağı <span>0:45</span></div>
+    <p class="say">İki veri kaynağımız var. Birincisi kendi kayıtlarımız: 7 katılımcı dikkatli, dikkati dağınık ve uykulu durumları canlandırdı. Kayıtları kendi yazdığımız Python programıyla ya da tarayıcıdan çalışan kayıt sayfamızla aldık. Video saklanmıyor, sadece yüz ölçümleri. İkincisi literatürde bilinen UTA-RLDD veri seti: 12 kişinin kendi evlerinde çektiği, gerçek uykululuk içeren videolar. Her kişinin 5'er dakikalık uyanık ve uykulu videolarını kullandık. İki kaynağı da aynı MediaPipe koduyla aynı formata çevirdik; böylece tek bir sistemle ikisinde de eğitip test edebiliyoruz.</p></div>
 
   <div class="slide"><div class="hdr">Slayt 12 — Tanımlayıcı istatistik <span>0:45</span></div>
-    <p class="say">Sınıflar dengeli; her sınıftan eşit sayıda kare ve pencere var. Tabloda her sinyal için ortalama, medyan, mod ve standart sapma görülüyor. İki örnek: uykulu sınıfta göz açıklığının medyanı 0,05, dikkatli sınıfta 0,27; yani uykuluda gözler çoğunlukla kapalı. Dikkati dağınık sınıfta baş açısının standart sapması çok yüksek, çünkü baş iki yöne de dönüyor. Sinyaller sürekli olduğu için modu yuvarlanmış değerler üzerinden verdik.</p></div>
+    <p class="say">Sınıflar dengeli: kendi verimizde her sınıftan yaklaşık 860, RLDD'de her sınıftan yaklaşık 7.100 pencere var. Tabloda ortalama, medyan, mod ve standart sapma görülüyor. Kendi verimizde uykulu sınıfta göz açıklığının medyanı 0,17, dikkatlide 0,27; yani rol yapılan uykululukta gözler sık kapanıyor. RLDD'de ise fark çok küçük: 0,274'e karşı 0,284. Gerçek uykululuk çok daha ince; bu da RLDD'nin daha zor olacağını baştan gösteriyor.</p></div>
 
   <div class="slide"><div class="hdr">Slayt 13 — Dağılım grafikleri <span>0:30</span></div>
-    <p class="say">Kutu grafikleri her durumun ayrı bir imzası olduğunu gösteriyor: uykuluda göz açıklığı çöküyor, dağınıkta baş açıları geniş bir alana yayılıyor, dikkatlide baş sabit.</p></div>
+    <p class="say">Kutu grafikleri her durumun ayrı bir imzası olduğunu gösteriyor: uykuluda göz açıklığı düşüyor ve ağız daha çok açılıyor, dağınıkta baş açıları geniş bir alana yayılıyor. Ama kutular üst üste biniyor; tek bir eşik yetmiyor, bu yüzden 20 özelliği birlikte kullanıyoruz.</p></div>
 
   <div class="slide"><div class="hdr">Slayt 14 — Ön işleme ve özellikler <span>0:30</span></div>
-    <p class="say">Tek bir kare, normal bir göz kırpmayı mikro uykudan ayıramaz; önemli olan süre. Bu yüzden kareleri değil, 2 saniyelik pencereleri sınıflandırıyoruz. Pencereler 0,5 saniye kayıyor. Her pencereden 20 özellik çıkarıyoruz: göz için 7, ağız için 3, baş açısı için 7, dikkat için 3. Aynı özellik kodu veri toplamada, eğitimde ve canlı demoda ortak kullanılıyor.</p></div>
+    <p class="say">Tek bir kare, normal bir göz kırpmayı mikro uykudan ayıramaz; önemli olan süre. Bu yüzden 2 saniyelik pencereleri sınıflandırıyoruz; pencereler 0,5 saniye kayıyor. Her pencereden göz, ağız, baş açısı ve dikkat için toplam 20 özellik çıkarıyoruz. Random Forest'a göre en bilgilendirici özellikler en uzun göz kapanma süresi, yola bakmama oranı ve baş açısı.</p></div>
 
   <div class="slide"><div class="hdr">Slayt 15 — Algoritmalar ve hiperparametreler <span>0:45</span></div>
-    <p class="say">Altı sınıflandırıcıyı ilk yazdığımız kural tabanlı sistemle karşılaştırdık: lojistik regresyon, k en yakın komşu, destek vektör makinesi, karar ağacı, Random Forest ve Gradient Boosting. Derin öğrenme yerine klasik makine öğrenmesini bilinçli olarak seçtik: elimizde az sayıda tablo verisi var, model kameranın yanında dizüstü işlemcide gerçek zamanlı çalışmalı ve her kararı açıklayabilmek istiyoruz. Hiperparametreler çoğunlukla varsayılan değerler ve hafif düzenlileştirme; bu kadar az veriyle yoğun ayar yapmak aşırı öğrenmeye yol açar.</p></div>
+    <p class="say">Altı sınıflandırıcıyı ilk yazdığımız kural tabanlı sistemle karşılaştırdık: lojistik regresyon, k en yakın komşu, destek vektör makinesi, karar ağacı, Random Forest ve Gradient Boosting. Derin öğrenme yerine klasik makine öğrenmesini bilinçli olarak seçtik: veri tablo şeklinde, model dizüstü işlemcide gerçek zamanlı çalışmalı ve kararlarını açıklayabilmeli. Hiperparametreler çoğunlukla varsayılan değerler ve hafif düzenlileştirme; az veriyle yoğun ayar yapmak aşırı öğrenmeye yol açar.</p></div>
 
-  <div class="slide"><div class="hdr">Slayt 16 — Doğrulama yöntemi <span>0:45</span></div>
-    <p class="say">Bu, metodolojimizin en önemli noktası. Pencereler yüzde 75 örtüştüğü için rastgele bölme yapsaydık neredeyse aynı örnekler hem eğitime hem teste girerdi ve sonuç şişerdi. Bu yüzden zamana göre bölüyoruz ve test dilimine değen eğitim pencerelerini atıyoruz. Birden fazla kişi olduğunda ise bir kişiyi dışarıda bırakma yöntemine geçiyoruz: model test ettiği kişiyi eğitimde hiç görmüyor. Yedi modelin hepsi aynı bölmelerle test ediliyor.</p></div>
+  <div class="slide"><div class="hdr">Slayt 16 — Üç deney <span>0:45</span></div>
+    <p class="say">Üç deney yaptık ve hepsinde modeli hiç görmediği kişiler üzerinde test ettik. Deney 1: kendi verimiz, üç sınıf, 7 kişi; her seferinde bir kişi teste ayrılıyor. Deney 2: RLDD, uyanık ve uykulu, 12 kişi, aynı yöntem. Deney 3: bir veri setinin tamamıyla eğitip diğerinde test ediyoruz. Neden kişi bazında? Pencereler yüzde 75 örtüşüyor; rastgele bölseydik neredeyse aynı örnekler hem eğitimde hem testte olurdu ve sonuç şişerdi. Gerçek hayatta da sistem yeni bir sürücüyle karşılaşacak.</p></div>
 
-  <div class="slide"><div class="hdr">Slayt 17 — Sonuç tablosu <span>0:20</span></div>
-    <p class="say">Sonuçlara bakınca Random Forest yüzde 92,4 doğruluk ve 0,924 F1 ile en iyi model; kural tabanlı sistem yüzde 88,6'da kaldı. Lojistik regresyonun ROC-AUC değeri en yüksek, Random Forest çok yakın. Gradient Boosting bu az veriyle aşırı öğrendiği için en düşük.</p>
-    <p class="tip">Geçiş: “Bu sonuçların ayrıntılarını ve sistemin canlı halini arkadaşım gösterecek.”</p></div>
+  <div class="slide"><div class="hdr">Slayt 17 — Deney 1 sonuçları <span>0:30</span></div>
+    <p class="say">Hiç görülmemiş kişilerde, üç sınıfta lojistik regresyon yüzde 72,2, Random Forest yüzde 71,2 doğruluğa ulaşıyor; kural tabanlı sistem yüzde 68,2'de kalıyor. Şans düzeyi yüzde 33. ROC-AUC 0,76'dan 0,86'ya çıkıyor. İlk tek kişilik denemede yüzde 92 ölçmüştük; o sayı iyimserdi ve tam da bu yüzden kişiler arası test yapıyoruz.</p>
+    <p class="tip">Geçiş: “Doğruluk farkı küçük görünüyor ama asıl fark en zor sınıfta. Bunu arkadaşım gösterecek.”</p></div>
 
   <div class="person">3. KİŞİ <span>· Sonuçlar, demo ve değerlendirme · slayt 18–25 · ~5 dk</span></div>
 
-  <div class="slide"><div class="hdr">Slayt 18 — ROC eğrileri <span>0:30</span></div>
-    <p class="say">Soldaki grafikte dört modelin ROC eğrileri sol üst köşeye yapışık; hepsi sınıfları iyi ayırıyor. Sağda Random Forest'ın sınıf bazındaki eğrileri var: dikkatli sınıfı kusursuz ayrılıyor, AUC 1. Zorluk dağınık ve uykulu arasında. Yani model dikkatli ile dikkatsizi karıştırmıyor; güvenlik açısından önemli olan da bu.</p></div>
+  <div class="slide"><div class="hdr">Slayt 18 — Deney 1: hatalar nerede? <span>0:30</span></div>
+    <p class="say">Satırlar gerçek sınıfı, sütunlar tahmini gösteriyor. Kural tabanlı sistem dikkatli ve uykuluda iyi, ama dikkati dağınık pencerelerin yüzde 42'sini uykulu sanıyor: sürücü aşağıya, telefona bakınca gözler kısık görünüyor ve kural bunu uyku zannediyor. Random Forest baş açısı ve yola bakmama süresini de kullandığı için bu sınıfta doğruluğu yüzde 47'den yüzde 73'e çıkarıyor; sınıflar dengeleniyor.</p></div>
 
-  <div class="slide"><div class="hdr">Slayt 19 — Karışıklık matrisi <span>0:30</span></div>
-    <p class="say">Bir uyarı sisteminde en kötü hata, dikkatli sürücüyü uykulu sanmaktır; gereksiz alarmın kaynağı bu. Kural tabanlı sistem bunu 35 pencerenin 4'ünde yapıyor: normal bir göz kırpma 0,4 saniye kuralını aşınca uykulu diyor. Random Forest bunu hiç yapmıyor. Kalan hataları dağınık ile uykulu arasında ve ikisi de zaten yüksek uyarı seviyesine yol açıyor.</p></div>
+  <div class="slide"><div class="hdr">Slayt 19 — Deney 2: gerçek uykululuk (RLDD) <span>0:45</span></div>
+    <p class="say">Gerçek uykululukta iş çok daha zor. 12 kişide, hiç görülmemiş kişilerde en iyi model SVM yüzde 68,4 doğruluk ve 0,74 ROC-AUC veriyor. Kural tabanlı sistem yüzde 52,7 ile neredeyse yazı-tura düzeyinde, çünkü gerçek uykululukta eşikle yakalanacak uzun göz kapanmaları yok. Sadece göz özellikleriyle bile yüzde 61 alıyoruz; yani gerçek bir uykululuk sinyali var. Kişiler arasında fark çok büyük: bazı kişilerde yüzde 90'ın üstü, bazılarında yüzde 40'ın altı.</p></div>
 
-  <div class="slide"><div class="hdr">Slayt 20 — Özellik önemi <span>0:30</span></div>
-    <p class="say">En önemli özellik baş açısının ortalaması değil, değişkenliği: dikkati dağınık sürücü başını sürekli hareket ettiriyor. Uykululukta en uzun göz kapanma süresi ve ortalama kırpma süresi öne çıkıyor; bu da PERCLOS literatürüyle uyumlu. Esneme özellikleri düşük kaldı, çünkü kısa kayıtlarda esneme az görüldü.</p></div>
+  <div class="slide"><div class="hdr">Slayt 20 — Deney 3: veri setleri arası <span>0:30</span></div>
+    <p class="say">Kendi rol yapılmış verimizle eğitip gerçek veride test edince en iyi sonuç yüzde 62,5. Tersini yaptığımızda, yani gerçek veriyle eğitip rol yapılmış veride test ettiğimizde lojistik regresyon yüzde 73,7 ve AUC 0,87. Yani gerçek veriden öğrenilen daha iyi taşınıyor; rol yapılmış davranış abartılı olduğu için yanlış ipuçları öğretiyor. Ders şu: böyle bir sistem gerçek sürüş verisiyle eğitilmeli.</p></div>
 
   <div class="slide"><div class="hdr">Slayt 21 — Füzyon motoru <span>0:45</span></div>
     <p class="say">Sistemin asıl katkısı burada. Uyarı eşiği sürücünün dikkatine göre değişiyor: eşik eşittir 2,5 artı 1,5 çarpı bir eksi dikkat. Dikkatli sürücü öndeki araca 2,5 saniye kala, dikkatsiz sürücü 4 saniye kala uyarılıyor; yani 1,5 saniye fazladan tepki süresi kazanıyor. Yol güvenliyse dikkatsiz sürücüye sadece sessiz bir bilgi veriliyor, alarm değil. TTC 1,5 saniyenin altına inerse, gözler 1,5 saniyeden uzun kapanırsa ya da sürücü 3 saniyeden uzun yola bakmazsa yol durumundan bağımsız olarak uyarı yükseltiliyor.</p></div>
 
   <div class="slide"><div class="hdr">Slayt 22 — Canlı demo <span>1:30</span></div>
-    <p class="say">Şimdi sistemi canlı gösteriyorum. Önce kameraya düz bakıyorum; dikkat skoru 1, seviye NORMAL. Başımı yana çeviriyorum: yol güvenli olduğu için sadece sarı BİLGİ çıkıyor, alarm yok. Yola bakarken öndeki aracı frenletiyorum: TTC 2,5 saniyenin altına inince turuncu UYARI. Şimdi başımı çevirip yine frenletiyorum: eşik 4 saniyeye çıktığı için kırmızı ACİL alarm çok daha erken geliyor. Sağ alttaki sayaçlar füzyonun tek kaynaklı sistemlere göre daha az gereksiz alarm ürettiğini gösteriyor. Ayrıca her uyarının nedeni ekranda yazıyor.</p>
+    <p class="say">Şimdi sistemi canlı gösteriyorum. Önce kalibrasyon için yol ekranına düz bakıyorum; dikkat skoru 1, seviye NORMAL. Başımı yana çeviriyorum: yol güvenli olduğu için sadece sarı BİLGİ çıkıyor, alarm yok. Yola bakarken öndeki aracı frenletiyorum: TTC 2,5 saniyenin altına inince turuncu UYARI. Şimdi başımı çevirip yine frenletiyorum: eşik 4 saniyeye çıktığı için kırmızı ACİL alarm çok daha erken geliyor. Her uyarının nedeni de ekranda yazıyor.</p>
     <p class="tip">Kamera sorun çıkarırsa: “Yedek olarak hazırladığımız otomatik senaryoyu gösteriyorum” deyip Otomatik senaryo moduna geçin. Slayttaki tablo bu senaryonun sonuçlarıdır.</p></div>
 
   <div class="slide"><div class="hdr">Slayt 23 — Literatürle karşılaştırma <span>0:30</span></div>
-    <p class="say">Doğruluğumuz literatürdeki çalışmalarla aynı aralıkta. Ama dürüst olmak gerekirse bizim ortamımız daha kolay: aynı kişi, rol yapılmış davranış, kısa kayıtlar. 60 kişilik UTA-RLDD gibi kişiden bağımsız testlerde doğruluk yüzde 65 civarına düşüyor. Adil karşılaştırma için çok kişili test gerekiyor; daha fazla kayıt topladıkça bunu yapıyoruz.</p></div>
+    <p class="say">Adil karşılaştırma RLDD üzerinden: aynı veri seti, kişiden bağımsız test. Yazarlar üç seviyede yaklaşık yüzde 65 bildirmiş; biz iki seviyede yüzde 68,4 aldık. Bizim görevimiz iki seviyeli olduğu için daha kolay; yani sonuçlarımız benzer düzeyde, daha iyi değil. Literatürdeki çok yüksek doğruluklar genellikle rol yapılmış ya da aynı kişide test edilen kolay ortamlardan geliyor; bizim ilk yüzde 92 sonucumuz da öyleydi.</p></div>
 
   <div class="slide"><div class="hdr">Slayt 24 — Sonuç ve sınırlılıklar <span>0:30</span></div>
-    <p class="say">Araştırma sorumuzun cevabı: evet, ama çekincelerle. Basit yüz noktası özellikleriyle çalışan bir Random Forest üç durumu iyi ayırıyor ve kural tabanlı sistemi geçiyor. TTC ile birleştirildiğinde gerektiğinde daha erken, gerekmediğinde daha az uyarı veriyor. Güçlü yönlerimiz: sadece web kamerası ve dizüstü işlemci, açıklanabilirlik, sızıntısız doğrulama, video saklamamak. Sınırlılıklar: az katılımcı, rol yapılmış uykululuk, gerçek sensör yerine simülasyon. Bir sonraki adım daha fazla kişiyle kişiler arası test ve sürüş simülatöründe deneme.</p></div>
+    <p class="say">Araştırma sorumuzun cevabı: evet, ama çekincelerle. Yüz noktası özellikleriyle çalışan klasik bir sınıflandırıcı, hiç görmediği kişilerde üç durumu yüzde 72 doğrulukla ayırıyor ve kuralları geçiyor; özellikle dikkat dağınıklığında ve gerçek uykululukta fark büyük. TTC ile birleştirildiğinde gerektiğinde daha erken, gerekmediğinde daha az uyarı veriyor. Sınırlılıklar: kendi verimiz küçük ve rol yapılmış, rol yapılmış veri gerçeğe iyi taşınmıyor, RLDD'de kamera konumu iki video arasında değişmiş olabilir, yol kısmı simülasyon. Bir sonraki adım gerçek sürüş verisi ve sürücüye uyum sağlayan bir model.</p></div>
 
   <div class="slide"><div class="hdr">Slayt 25 — Kaynaklar <span>0:05</span></div>
     <p class="say">İncelediğimiz 29 kaynağın listesi burada; tam künyeler raporumuzda. Dinlediğiniz için teşekkürler, sorularınızı alabiliriz.</p></div>
@@ -205,6 +205,8 @@
   <div class="term"><b>“Sadece yol” ve “sadece sürücü” sayaçları:</b> Karşılaştırma için iki klasik sistemi taklit ederler. “Sadece yol”, sabit 4 saniyelik eşikle çalışan klasik çarpışma uyarısıdır ve sürücünün dikkatini bilmez. “Sadece sürücü”, yol boş olsa da dikkat düşünce öten klasik sürücü izleme sistemidir. Füzyon ikisinin gereksiz alarmlarını azaltır.</div>
 
   <h3>3.3 Veri ve ön işleme</h3>
+  <div class="term"><b>UTA-RLDD:</b> Texas Üniversitesi Arlington'ın yayımladığı “Real-Life Drowsiness Dataset”. 60 kişi kendi telefonu ya da web kamerasıyla, evinde, uyanık, düşük dikkatli ve gerçekten uykulu hallerini kaydetmiş. Biz 12 kişinin uyanık ve uykulu videolarını kullandık. Rol yapılmış değil, gerçek uykululuk içerdiği için kendi verimizden çok daha zor ve gerçekçi.</div>
+  <div class="term"><b>Rol yapılmış (acted) ve gerçek veri:</b> Kendi kayıtlarımızda katılımcılar uykululuğu canlandırdı; davranış abartılı oluyor (uzun göz kapama, belirgin esneme). Gerçek uykululukta değişim çok daha ince. Deney 3 bu farkın modele etkisini ölçüyor.</div>
   <div class="term"><b>Kare ve pencere:</b> Kamera saniyede 13–57 kare verir; her kare bir satırdır. Model tek kareye değil, 2 saniyelik <b>pencerelere</b> bakar. Pencereler 0,5 saniye kayar, yani ardışık pencereler %75 örtüşür.</div>
   <div class="term"><b>20 özellik:</b> Her pencereden çıkarılan özet sayılar: EAR ortalama/en düşük/standart sapma, gözün kapalı olduğu oran, en uzun kapanma süresi, kırpma sayısı, ortalama kırpma süresi, MAR ortalama/en yüksek, esneme oranı, |yaw| ortalama/en yüksek, yaw standart sapması, pitch ortalama/en düşük/en yüksek/standart sapma, yüzün görünmediği oran, yola bakmama oranı ve en uzun yola bakmama süresi.</div>
   <div class="term"><b>Dengeli sınıflar:</b> Her sınıftan eşit sayıda örnek olması. Böylece model bir sınıfı sırf çok olduğu için tercih etmez ve doğruluk değeri yanıltıcı olmaz.</div>
@@ -214,8 +216,9 @@
   <h3>3.4 Doğrulama</h3>
   <div class="term"><b>Çapraz doğrulama:</b> Veriyi parçalara bölüp her seferinde bir parçayı test, kalanları eğitim için kullanmak ve sonuçların ortalamasını almak. Böylece tek bir şanslı bölmeye güvenilmez.</div>
   <div class="term"><b>Veri sızıntısı (data leakage):</b> Test verisine çok benzeyen örneklerin eğitimde de bulunması. Örtüşen pencereleri rastgele bölmek tam olarak bunu yapar ve sonucu yapay olarak yükseltir.</div>
-  <div class="term"><b>Bloklu zaman doğrulaması:</b> Tek kişi varken her kayıt bloğu zamanca 5 dilime bölünür; her katta bir dilim test edilir ve o dilime değen eğitim pencereleri atılır.</div>
-  <div class="term"><b>Bir kişiyi dışarıda bırakma (leave-one-person-out):</b> Her seferinde bir kişi tamamen test için ayrılır, model diğer kişilerle eğitilir. Gerçek kullanımda sistem yeni bir sürücüyle karşılaşacağı için en dürüst test budur.</div>
+  <div class="term"><b>Bloklu zaman doğrulaması:</b> Tek kişi varken kullanılan yöntem: her kayıt bloğu zamanca 5 dilime bölünür, her katta bir dilim test edilir ve o dilime değen eğitim pencereleri atılır. İlk denememizde (tek kişi, %92) bunu kullandık; artık çok kişi olduğu için aşağıdaki yöntemi kullanıyoruz.</div>
+  <div class="term"><b>Bir kişiyi dışarıda bırakma (leave-one-person-out):</b> Her seferinde bir kişi tamamen test için ayrılır, model diğer kişilerle eğitilir. Gerçek kullanımda sistem yeni bir sürücüyle karşılaşacağı için en dürüst test budur. Deney 1 (7 kişi) ve Deney 2 (12 kişi) bu yöntemle yapıldı. Aynı kişinin birden fazla kaydı (ör. Büşra'nın 4 kaydı) birlikte dışarıda bırakılır.</div>
+  <div class="term"><b>Veri setleri arası test (Deney 3):</b> Bir veri setinin tamamıyla eğitip diğerinin tamamında test etmek. Modelin farklı kamera, ortam ve davranış koşullarına genellenip genellenmediğini gösterir.</div>
 
   <h3>3.5 Metrikler ve grafikler</h3>
   <div class="term"><b>Accuracy (doğruluk):</b> Doğru tahminlerin tüm tahminlere oranı.</div>
@@ -250,7 +253,7 @@
   <div class="algo"><h3>Lojistik regresyon</h3>
     <p><b>Nasıl çalışır:</b> Özelliklerin ağırlıklı toplamını bir olasılığa çevirir; çok sınıfta her sınıf için ayrı bir doğrusal skor hesaplar. Sınıflar arasındaki sınır doğrusaldır.</p>
     <p><b>Neden:</b> Basit, hızlı ve iyi ayarlanmış olasılıklar verir; doğrusal bir referans noktasıdır. <b>Parametreler:</b> C = 1,0 (düzenlileştirme gücü), girdiler standartlaştırıldı (ortalama 0, standart sapma 1); aksi halde büyük ölçekli özellikler (açılar) baskın çıkar.</p>
-    <p><b>Sonuç yorumu:</b> ROC-AUC'si en yüksek (0,98): olasılıkları sınıfları iyi sıralıyor. Ama yeni kişiye genellemede zayıf kaldı.</p></div>
+    <p><b>Sonuç yorumu:</b> Deney 1'de en yüksek doğruluk (%72,2) ve AUC (0,86) onun. Veri seti arası testte de gerçek veriden rol yapılmış veriye en iyi taşınan model oldu (%73,7). Basit modelin iyi genellemesi, özelliklerimizin anlamlı olduğunu gösteriyor.</p></div>
 
   <div class="algo"><h3>k en yakın komşu (k-NN)</h3>
     <p><b>Nasıl çalışır:</b> Yeni bir pencereyi eğitimdeki en yakın 5 pencereye bakarak oylamayla sınıflandırır. Model öğrenmez, örnekleri ezberler.</p>
@@ -258,7 +261,8 @@
 
   <div class="algo"><h3>Destek vektör makinesi (SVM, RBF çekirdek)</h3>
     <p><b>Nasıl çalışır:</b> Sınıfları birbirinden en geniş boşlukla ayıran sınırı arar. RBF çekirdeği bu sınırın eğri olmasına izin verir.</p>
-    <p><b>Neden:</b> Küçük ve doğrusal olmayan veri setlerinde güçlü olduğu bilinir. <b>Parametreler:</b> C = 1,0, γ = “scale” (veriye göre otomatik), standartlaştırılmış girdiler, olasılık çıktısı açık (ROC için).</p></div>
+    <p><b>Neden:</b> Küçük ve doğrusal olmayan veri setlerinde güçlü olduğu bilinir. <b>Parametreler:</b> C = 1,0, γ = “scale” (veriye göre otomatik), standartlaştırılmış girdiler, olasılık çıktısı açık (ROC için).</p>
+    <p><b>Sonuç yorumu:</b> Gerçek uykululukta (Deney 2) en iyi model: %68,4 doğruluk, 0,74 AUC. İnce, doğrusal olmayan farkları yakalamada avantajlı.</p></div>
 
   <div class="algo"><h3>Karar ağacı</h3>
     <p><b>Nasıl çalışır:</b> “En uzun göz kapanma 0,4 saniyeden büyük mü?” gibi evet/hayır sorularıyla veriyi dallara ayırır.</p>
@@ -266,19 +270,19 @@
 
   <div class="algo"><h3>Random Forest (ana modelimiz)</h3>
     <p><b>Nasıl çalışır:</b> Yüzlerce karar ağacı eğitir. Her ağaç verinin rastgele bir alt örneğini ve her bölünmede özelliklerin rastgele bir alt kümesini görür. Sonuç ağaçların oylamasıyla belirlenir. Tek ağacın kararsızlığı, çok ağacın ortalamasıyla giderilir.</p>
-    <p><b>Neden seçtik:</b></p>
+    <p><b>Neden ana model olarak seçtik:</b></p>
     <ul>
       <li>Gürültüye ve aşırı öğrenmeye dayanıklı; az veride iyi çalışır.</li>
       <li>Özellik ölçeklendirme gerektirmez; doğrusal olmayan ilişkileri ve özellik etkileşimlerini kendiliğinden yakalar.</li>
       <li>Özellik önemi verir, yani açıklanabilir.</li>
       <li>CPU'da çok hızlı tahmin yapar; gerçek zamanlı kullanıma uygun.</li>
-      <li>Sonuç: en yüksek doğruluk ve F1, en önemlisi <b>yeni kişiye en iyi genelleyen model</b> (2 kişilik kişiler arası testte %84,7; diğer modeller %63–75).</li>
+      <li>Sonuç: Deney 1'de %71,2 ile lojistik regresyonun (%72,2) hemen arkasında; dikkati dağınık sınıfında kurala göre büyük iyileşme (%47 → %73). Deney 2'de %65,5. Tek bir modelin her yerde açık ara kazanmadığını dürüstçe söylüyoruz: en iyi üç model (LR, SVM, RF) birbirine yakın.</li>
     </ul>
     <p><b>Parametreler:</b> 300 ağaç (daha fazlası sonucu değiştirmiyor, sadece yavaşlatıyor) · yaprak başına en az 2 örnek (çok küçük, ezberci dalları önler) · class_weight = “balanced” (sınıf sayıları değişirse dengeyi korur) · random_state = 42 (sonuçlar tekrarlanabilir olsun).</p></div>
 
   <div class="algo"><h3>Gradient Boosting</h3>
     <p><b>Nasıl çalışır:</b> Ağaçları sırayla eğitir; her yeni ağaç öncekilerin hatalarını düzeltmeye çalışır.</p>
-    <p><b>Neden:</b> Tablo verisinde genellikle en güçlü yöntemlerden biri; denemeden bırakmak eksik olurdu. <b>Parametreler:</b> 150 ağaç, öğrenme oranı 0,1, derinlik 3. <b>Sonuç yorumu:</b> bizde en düşük doğruluğu verdi. Katlarda ~80 eğitim penceresi kalıyor; hatayı düzeltmeye odaklanan bu yöntem az veride gürültüyü de öğreniyor, yani aşırı öğreniyor.</p></div>
+    <p><b>Neden:</b> Tablo verisinde genellikle en güçlü yöntemlerden biri; denemeden bırakmak eksik olurdu. <b>Parametreler:</b> 150 ağaç, öğrenme oranı 0,1, derinlik 3. <b>Sonuç yorumu:</b> Deney 1'de %68,6, Deney 2'de %66,1; orta sıralarda. Hatayı düzeltmeye odaklanan bu yöntem kişiler arası farklılıkları da “öğrenmeye” çalıştığı için yeni kişide avantajını kaybediyor.</p></div>
 
   <div class="algo"><h3>Füzyon motoru neden öğrenilmiş değil de kural tabanlı?</h3>
     <ul>
@@ -295,13 +299,14 @@
 <section>
   <h2>5. Olası sorular ve cevaplar</h2>
   <div class="qa"><p class="q">“Neden derin öğrenme kullanmadınız?”</p><p>Veri tablo şeklinde ve az; derin ağlar bu boyutta aşırı öğrenir. Model dizüstü işlemcide gerçek zamanlı çalışmalı ve açıklanabilir olmalı. Görüntüden özellik çıkarma kısmında zaten önceden eğitilmiş bir derin ağ (MediaPipe) kullanıyoruz.</p></div>
-  <div class="qa"><p class="q">“Veri çok az değil mi? Sonuç güvenilir mi?”</p><p>Evet, en büyük sınırlılığımız bu ve bunu açıkça söylüyoruz. Bu yüzden sızıntıyı önleyen bloklu doğrulama ve kişiler arası test kullandık. Tek kişilik sonuç iyimser; kişiler arası testte doğruluk düşüyor. Daha fazla kayıt topluyoruz ve web kayıt sayfası bunun için hazır.</p></div>
+  <div class="qa"><p class="q">“Veri çok az değil mi? Sonuç güvenilir mi?”</p><p>Kendi veri setimiz 7 kişiyle küçük; bunu açıkça söylüyoruz. Bu yüzden iki şey yaptık: her testi modelin hiç görmediği kişilerde yaptık ve 12 kişilik, gerçek uykululuk içeren UTA-RLDD veri setiyle de test ettik. Tek kişilik ilk sonucumuz (%92) iyimserdi; kişiler arası testte %72'ye düştü. Daha gerçekçi sayı bu.</p></div>
   <div class="qa"><p class="q">“Neden rastgele bölme yapmadınız?”</p><p>Pencereler %75 örtüşüyor. Rastgele bölmede neredeyse aynı pencereler hem eğitimde hem testte olurdu, yani veri sızıntısı. Bunun yerine zamana göre bölüp test dilimine değen eğitim pencerelerini attık.</p></div>
-  <div class="qa"><p class="q">“Rol yapılmış uykululuk gerçeği yansıtır mı?”</p><p>Tam olarak yansıtmaz. Gerçek yorgunlukta göz kırpma daha ince değişir; UTA-RLDD gibi gerçek uykululuk veri setleri bu yüzden var. Bunu sınırlılık olarak belirttik. Videoları işleyen dönüştürücümüz hazır; erişim sağlanınca bu veri setleriyle de test edilebilir.</p></div>
+  <div class="qa"><p class="q">“Rol yapılmış uykululuk gerçeği yansıtır mı?”</p><p>Tam olarak yansıtmaz; bunu Deney 3'te ölçtük. Rol yapılmış veriyle eğitilen model gerçek uykululukta %62,5'te kalıyor, gerçek veriyle eğitilen model ise rol yapılmış veride %73,7 alıyor. Yani gerçek veri daha iyi taşınıyor ve sahada kullanılacak bir sistem gerçek sürüş verisiyle eğitilmeli.</p></div>
   <div class="qa"><p class="q">“Gerçek bir araçta çalışır mı?”</p><p>Sürücü izleme kısmı sıradan bir kamerayla gerçek zamanlı çalışıyor. Yol kısmı şu an simülasyon; gerçek araçta radar veya kameradan gelen mesafe ve hız verisi aynı TTC hesabına bağlanabilir. Füzyon mantığı değişmez.</p></div>
   <div class="qa"><p class="q">“Gözlük, karanlık ortam veya başını çok çevirme ne olur?”</p><p>Gözlük çoğu zaman sorun değil. Karanlıkta normal kamera zorlanır; araçlarda bu yüzden kızılötesi kamera kullanılır. Baş çok dönünce yüz kaybolur; sistem bunu “yola bakmıyor” olarak sayar ki güvenli tarafta kalsın.</p></div>
-  <div class="qa"><p class="q">“Neden Random Forest en iyi çıktı?”</p><p>Çok ağacın oylaması gürültüyü ve tek ağacın kararsızlığını azaltıyor. Ölçekleme gerektirmiyor, doğrusal olmayan ilişkileri yakalıyor ve özellikle yeni kişiye genellemede diğer modellerden açıkça iyi.</p></div>
-  <div class="qa"><p class="q">“Lojistik regresyonun AUC'si daha yüksek; neden onu seçmediniz?”</p><p>AUC olasılıkların sıralamasını ölçer, doğruluk ise gerçek kararları. Random Forest doğrulukta ve F1'de daha iyi, AUC'de çok yakın. En önemlisi kişiler arası testte lojistik regresyon %64'e düşerken Random Forest %85 civarında kaldı.</p></div>
+  <div class="qa"><p class="q">“Hangi model en iyi?”</p><p>Tek bir açık kazanan yok, ki bu da bir bulgu. Kendi verimizde lojistik regresyon (%72,2) ve Random Forest (%71,2), gerçek uykululukta SVM (%68,4) en iyi. Üçü birbirine yakın; hepsi kural tabanlı sistemi geçiyor. Özellikler anlamlı olduğu için basit modeller de iyi çalışıyor.</p></div>
+  <div class="qa"><p class="q">“Kurallarla model arasındaki fark küçük değil mi (%68 ve %72)?”</p><p>Toplam doğrulukta küçük, ama fark en zor sınıfta: dikkati dağınık sürücüde kural %47, Random Forest %73. Gerçek uykululukta ise fark çok büyük: kural %53 (yazı-tura), SVM %68.</p></div>
+  <div class="qa"><p class="q">“RLDD'de model kamera açısını öğreniyor olabilir mi?”</p><p>Kısmen olabilir; katılımcılar iki videoyu ayrı zamanlarda çekmiş. Bunu test ettik: baş açısı özelliklerini çıkarıp sadece göz özellikleriyle de %61 alıyoruz, yani gerçek bir uykululuk sinyali var. Bunu sınırlılık olarak belirtiyoruz.</p></div>
   <div class="qa"><p class="q">“Füzyon gerçekten daha az gereksiz alarm üretiyor mu?”</p><p>Otomatik senaryoda: sürücü dikkatsiz ve yol güvenliyken klasik sürücü izleme sistemi alarm veriyor, füzyon sadece sessiz bilgi veriyor. Sürücü dikkatliyken klasik çarpışma uyarısı 3,9 saniyede ötüyor, füzyon 2,5 saniyeye kadar bekliyor. Sürücü dikkatsizken ise füzyon da en az klasik sistem kadar erken, 3,9 saniyede ACİL veriyor.</p></div>
   <div class="qa"><p class="q">“Yaptığınız şeyin özgün katkısı ne?”</p><p>Sürücünün dikkat durumunu çarpışma uyarısının <i>zamanını</i> değiştirmek için kullanan, açıklanabilir ve sadece web kamerasıyla çalışan bir sistem; buna ek olarak kendi topladığımız veri seti ve sızıntısız bir karşılaştırma.</p></div>
   <div class="qa"><p class="q">“Kişisel veri ve gizlilik?”</p><p>Video kaydedilmiyor ve hiçbir yere gönderilmiyor. Sadece göz açıklığı ve baş açısı gibi sayılar saklanıyor; katılımcılardan onay alınıyor.</p></div>

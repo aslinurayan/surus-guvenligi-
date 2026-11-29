@@ -1,0 +1,10 @@
+Deney 3: veri setleri arası test (dikkatli / uykulu)
+
+ kendi -> rldd   Rule-based (baseline)    acc=0.572  F1=0.479  AUC=0.571  (n_test=14272)
+ kendi -> rldd   Logistic Regression      acc=0.616  F1=0.576  AUC=0.714  (n_test=14272)
+ kendi -> rldd   Random Forest            acc=0.625  F1=0.588  AUC=0.680  (n_test=14272)
+ kendi -> rldd   Gradient Boosting        acc=0.624  F1=0.586  AUC=0.651  (n_test=14272)
+  rldd -> kendi  Rule-based (baseline)    acc=0.815  F1=0.815  AUC=0.815  (n_test=1721)
+  rldd -> kendi  Logistic Regression      acc=0.737  F1=0.730  AUC=0.869  (n_test=1721)
+  rldd -> kendi  Random Forest            acc=0.684  F1=0.659  AUC=0.847  (n_test=1721)
+  rldd -> kendi  Gradient Boosting        acc=0.694  F1=0.673  AUC=0.804  (n_test=1721)

@@ -1,0 +1,8 @@
+model,accuracy,precision_macro,recall_macro,f1_macro,roc_auc_ovr
+Rule-based (baseline),0.682,0.706,0.683,0.677,0.762
+Logistic Regression,0.722,0.722,0.723,0.721,0.861
+k-NN (k=5),0.682,0.680,0.682,0.679,0.817
+SVM (RBF),0.703,0.702,0.704,0.703,0.849
+Decision Tree,0.683,0.683,0.683,0.683,0.793
+Random Forest,0.712,0.715,0.712,0.713,0.850
+Gradient Boosting,0.686,0.689,0.686,0.687,0.840

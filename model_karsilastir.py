@@ -52,10 +52,14 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--veri", default="veri")
     p.add_argument("--cikti", default=os.path.join("sonuclar", "karsilastirma"))
+    p.add_argument("--kaynak", default="hepsi",
+                   help="kullanılacak kaynak: hepsi | kendi | rldd (kişi adının '_' öncesi; önek yoksa 'kendi')")
     args = p.parse_args()
     os.makedirs(args.cikti, exist_ok=True)
 
-    bloklar = bloklari_oku(args.veri)
+    def kaynagi(k):
+        return k.split("_")[0] if "_" in k else "kendi"
+    bloklar = [b for b in bloklari_oku(args.veri) if args.kaynak == "hepsi" or kaynagi(b[0]) == args.kaynak]
     X, y, kisi, blok_no, aralik = pencerelere_bol(bloklar)
     siniflar = [s for s in SINIFLAR if s in set(y)]
     adlar = [SINIF_ADLARI[s] for s in siniflar]
@@ -100,13 +104,16 @@ def main():
     kareler = []
     for yol in sorted(glob.glob(os.path.join(args.veri, "*.csv"))):
         with open(yol, encoding="utf-8") as f:
-            kareler += [r for r in csv.DictReader(f) if r.get("yuz_var") == "1"]
+            kareler += [r for r in csv.DictReader(f) if r.get("yuz_var") == "1"
+                        and (args.kaynak == "hepsi" or kaynagi(r["kisi"]) == args.kaynak)]
     sinyaller = ["ear", "mar", "yaw", "pitch"]
     ist_satir = []
     for s in siniflar:
         alt = [r for r in kareler if r["etiket"] == s]
         for sg in sinyaller:
             v = np.array([float(r[sg]) for r in alt])
+            if sg in ("yaw", "pitch"):
+                v = np.clip(v, -90, 90)   # özelliklerle tutarlı (eski kayıtlarda taşma vardı)
             yuv = np.round(v, 2 if sg in ("ear", "mar") else 0)
             degerler, sayi = np.unique(yuv, return_counts=True)
             ist_satir.append([SINIF_ADLARI[s], sg, len(v), v.mean(), np.median(v), degerler[sayi.argmax()],
@@ -187,7 +194,8 @@ def main():
     fig, axs = plt.subplots(1, 4, figsize=(15, 4.2))
     birim = {"ear": "EAR", "mar": "MAR", "yaw": "yaw (deg)", "pitch": "pitch (deg)"}
     for ax, sg in zip(axs, sinyaller):
-        veri = [[float(r[sg]) for r in kareler if r["etiket"] == s] for s in siniflar]
+        sinir = 90 if sg in ("yaw", "pitch") else None
+        veri = [[min(sinir, max(-sinir, float(r[sg]))) if sinir else float(r[sg]) for r in kareler if r["etiket"] == s] for s in siniflar]
         bp = ax.boxplot(veri, patch_artist=True, widths=0.6, showfliers=False)
         for b, s in zip(bp["boxes"], siniflar):
             b.set_facecolor(renk[s]); b.set_alpha(0.75)
