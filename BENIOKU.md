@@ -152,4 +152,4 @@ Son güncelleme: kayıt sayfası yayında.
 python3 model_disa_aktar.py
 ```
 
-Deney 1'deki lojistik regresyonu kendi veri setimizin tamamıyla eğitir. Parametreleri `web/dikkat_modeli.json` dosyasına yazar ve `web/uygulama.html` içine gömer. Uygulama her 0,5 saniyede son 2 saniyeden `ozellikler.py` ile birebir aynı 20 özelliği hesaplar; füzyon motoru dikkat skoru olarak modelin "dikkatli" olasılığını kullanır. Panelden kaynak "Kurallar" olarak da seçilebilir. Yeni kayıt eklendiğinde bu komutu tekrar çalıştırmak yeterlidir.
+Deney 1'deki lojistik regresyonu kendi veri setimizin tamamıyla eğitir. Parametreleri `web/dikkat_modeli.json` dosyasına yazar ve `web/uygulama.html` içine gömer. Uygulama her 0,5 saniyede son 2 saniyeden `ozellikler.py` ile birebir aynı 20 özelliği hesaplar; füzyon motoru kural skoru ile modelin "dikkatli" olasılığından düşük olanı kullanır (hangisi dikkatsizliği önce görürse); sürücü 0,4 sn yola bakınca kurallara dönülür. Panelden "Sadece kurallar" da seçilebilir. Yeni kayıt eklendiğinde bu komutu tekrar çalıştırmak yeterlidir.

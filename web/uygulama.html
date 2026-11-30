@@ -95,7 +95,7 @@
         <div class="olas"><span>Uykulu</span><div class="bar"><div id="pUyk"></div></div><b id="vUyk">–</b></div>
         <p style="margin:8px 0 0"><b id="modelKarar">Model: bekleniyor…</b></p>
         <label class="kaynak">Füzyona giden dikkat skoru:
-          <select id="kaynakSec"><option value="model" selected>Öğrenilmiş model</option><option value="kural">Kurallar</option></select>
+          <select id="kaynakSec"><option value="model" selected>Model + kurallar</option><option value="kural">Sadece kurallar</option></select>
         </label>
       </section>
       <section class="panel">
@@ -155,7 +155,7 @@ class Surucu {
   sifirla() {
     this.ear = 0.3; this.mar = 0; this.yaw = 0; this.pitch = 0; this.yuz = false;
     this.goz = 0; this.bak = 0; this.yuzYok = 0; this.esneme = 0; this.perclos = []; this.dikkat = 1;
-    this.zGoz = 0; this.zBak = 0; this.kareler = []; this.yeniKare = false; this.kalibrasyonuSifirla();
+    this.zGoz = 0; this.zBak = 0; this.kareler = []; this.yeniKare = false; this.temiz = 0; this.kalibrasyonuSifirla();
   }
   kalibrasyonuSifirla() { this.kareler = []; this.kal = []; this.kalBitti = false; this.esik = 0.21; this.yaw0 = 0; this.pitch0 = 0; this.kalT = 0; }
   // kalibrasyon aşaması: 0-3 sn geri sayım (ölçüm yok), 3-5 sn ölçüm
@@ -186,6 +186,8 @@ class Surucu {
     this.perclos.push([t, this.goz > 0 ? 1 : 0]);
     while (this.perclos.length && this.perclos[0][0] < t - 30) this.perclos.shift();
     this.dikkat = (this.mod === "kamera" && !this.kalBitti) ? 1 : this._skor();
+    // şu an yola bakıyor ve gözler açık: kesintisiz süre (modelin penceresi temizlenmeden toparlanmak için)
+    this.temiz = (this.yuz && this.goz === 0 && this.bak === 0) ? this.temiz + dt : 0;
   }
   _klavye(tus) { this.yuz = true; this.ear = tus.goz ? 0.08 : 0.30; this.mar = 0.05; this.yaw = tus.bak ? 45 : 0; this.pitch = 0; this.goz = 0; this.bak = 0; }
   _kamera(dt) {
@@ -400,11 +402,16 @@ function modeliCalistir() {
   if (k.length < 5 || k[k.length - 1].t - k[0].t < DIKKAT_MODELI.pencere_sn * 0.9) return;
   const dt = (k[k.length - 1].t - k[0].t) / (k.length - 1);
   const p = modelTahmin(pencereOzellikleri(k, dt));
-  modelOlas = modelOlas ? modelOlas.map((v, i) => 0.5 * v + 0.5 * p[i]) : p;   // titremeyi azaltmak için yumuşatma
+  modelOlas = p;   // yumuşatma yok: gecikmeyi artırıyordu
 }
+const MODEL_ADIM = 0.25;     // model saniyede 4 kez çalışır
+const TOPARLANMA_SN = 0.4;   // bu kadar süredir yola bakıyorsa modelin geçmiş penceresini bekleme
 function dikkatSkoru() {
   if (surucu.mod === "kamera" && !surucu.kalBitti) return 1;
-  return kaynak() === "model" && modelOlas ? modelOlas[0] : surucu.dikkat;
+  const kural = surucu.dikkat;
+  if (kaynak() !== "model" || !modelOlas) return kural;
+  if (surucu.temiz >= TOPARLANMA_SN) return kural;      // sürücü yola döndü: hemen toparlan
+  return Math.min(kural, modelOlas[0]);                  // hangisi önce dikkatsizlik görürse o
 }
 function sifirla() { sim.sifirla(); motor = new Fuzyon(); surucu.perclos = []; carpSure = 0; }
 
@@ -433,7 +440,7 @@ $("mod").addEventListener("change", (e) => baslat(e.target.value));
 $("btnFren").addEventListener("click", () => sim.aniFren());
 $("btnKal").addEventListener("click", () => surucu.kalibrasyonuSifirla());
 $("btnSifirla").addEventListener("click", sifirla);
-$("modelBilgi").textContent = `Kendi veri setimizle eğitildi: ${DIKKAT_MODELI.kisi_sayisi} kişi, ${DIKKAT_MODELI.pencere_sayisi} pencere. Her ${DIKKAT_MODELI.adim_sn} sn'de son ${DIKKAT_MODELI.pencere_sn} sn'ye bakar.`;
+$("modelBilgi").textContent = `Kendi veri setimizle eğitildi: ${DIKKAT_MODELI.kisi_sayisi} kişi, ${DIKKAT_MODELI.pencere_sayisi} pencere. Saniyede 4 kez son ${DIKKAT_MODELI.pencere_sn} sn'ye bakar.`;
 
 addEventListener("keydown", (e) => {
   if (e.target.tagName === "SELECT") return;
@@ -471,7 +478,7 @@ function dongu(zaman) {
   surucu.guncelle(dt, gecen, tus);
   const kalibreEdiliyor = surucu.mod === "kamera" && !surucu.kalBitti;
   if (!kalibreEdiliyor) sim.guncelle(dt, tus);
-  if (gecen - sonModel >= DIKKAT_MODELI.adim_sn) { modeliCalistir(); sonModel = gecen; }
+  if (gecen - sonModel >= MODEL_ADIM) { modeliCalistir(); sonModel = gecen; }
   const s = kalibreEdiliyor ? 0 : motor.karar(dikkatSkoru(), sim, surucu);
   ses(s, zaman / 1000);
   ciz(s); panel(s);
@@ -553,7 +560,7 @@ function panel(s) {
   $("vBak").textContent = `${sr.bak.toFixed(1)} sn`;
   $("vPer").textContent = `%${Math.round(100 * sr.perclosOran)}`;
   const d = dikkatSkoru(), renk = d > 0.7 ? RENK[0] : d > 0.4 ? RENK[1] : RENK[3];
-  $("skorKaynak").textContent = `Kaynak: ${kaynak() === "model" ? "öğrenilmiş model, P(dikkatli)" : "kurallar"} · kural skoru ${sr.dikkat.toFixed(2)}`
+  $("skorKaynak").textContent = `Kaynak: ${kaynak() === "model" ? (sr.temiz >= TOPARLANMA_SN ? "kurallar (sürücü yola döndü)" : "model ve kurallardan düşük olan") : "sadece kurallar"} · kural ${sr.dikkat.toFixed(2)}`
     + (modelOlas ? ` · model ${modelOlas[0].toFixed(2)}` : "");
   const ad = ["Dikkatli", "Dikkati dağınık", "Uykulu"];
   [["pDik", "vDik"], ["pDag", "vDag"], ["pUyk", "vUyk"]].forEach(([b, t], i) => {
