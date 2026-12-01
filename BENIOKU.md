@@ -98,3 +98,49 @@ python3 model_egit.py
 - Değerlendirme: 2 veya daha fazla kişi varsa **bir kişiyi dışarıda bırakarak** test edilir. Model, test edildiği kişiyi eğitimde hiç görmez.
 - Aynı pencerelerde **kural tabanlı sistemle** karşılaştırılır. Raporda ikisinin doğruluk ve F1 değerleri yan yana yazar.
 - Çıktılar `sonuclar/` klasörüne yazılır: `rapor.txt`, `karisiklik_matrisi.png`, `dikkat_modeli.joblib`.
+
+## Dış veri seti (UTA-RLDD) ve model karşılaştırması
+
+### Veri: `veri_dis/`
+
+UTA-RLDD gerçek uykululuk veri setinden (Ghoddoosian vd., 2019) 12 katılımcının
+uyanık (0 → `dikkatli`) ve uykulu (10 → `uykulu`) videolarının ilk 5 dakikası.
+Videolar `colab/rldd_isle.ipynb` ile Google Colab'da işlendi: aynı MediaPipe noktaları,
+aynı EAR / MAR / yaw / pitch formülleri, `veri_topla.py` ile aynı CSV sütunları.
+Kalibrasyon her kişinin uyanık videosunun ilk 60 saniyesinden alındı. Video saklanmaz.
+
+- Katılımcılar: Fold1 01–06, Fold5 55–60
+- 24 CSV, 207.537 kare, 30 fps. Bu veride "dikkati dağınık" sınıfı yok.
+
+### Model karşılaştırması: `model_karsilastir.py`
+
+6 model (LR, k-NN, SVM, Karar Ağacı, Random Forest, Gradient Boosting) ve kural tabanlı
+sistem aynı katlarda karşılaştırılır. 2+ kişi varsa leave-one-person-out, tek kişi varsa
+`model_egit.py` ile aynı bloklu 5 katlı doğrulama kullanılır.
+
+```bash
+python model_karsilastir.py                                   # veri/ (sunumdaki A tablosu)
+python model_karsilastir.py --veri veri_dis --cikti sonuclar/rldd_12kisi_2sn
+python model_karsilastir.py --veri veri_dis --pencere 60 --cikti sonuclar/rldd_12kisi_60sn
+```
+
+Çıktılar: `metrikler.csv` (Accuracy, Precision, Recall, F1, ROC-AUC), `tanimlayici_istatistik.csv`
+(ortalama, medyan, mod, std), `sinif_dagilimi.csv`, `rapor.txt`, `roc.png`, `metrikler.png`,
+karışıklık matrisleri, `ozellik_onemi.png`, `dagilimlar.png`.
+
+### Hiperparametre ayarı: `model_ayarla.py`
+
+İç içe doğrulama: dış döngüde bir kişi test için ayrılır, iç döngüde kalan kişilerle
+RandomizedSearchCV (15 ayar, kişiye göre GroupKFold, makro F1) çalışır.
+
+```bash
+python model_ayarla.py --veri veri_dis --pencere 60 --cikti sonuclar/ayar_60sn
+```
+
+### Özet sonuçlar
+
+| Deney | En iyi model | Doğruluk | F1 | ROC-AUC |
+|---|---|---|---|---|
+| A: kendi kaydımız, 1 kişi, 3 sınıf, 2 sn | Random Forest | 0,924 | 0,924 | 0,977 |
+| B: UTA-RLDD, 12 kişi, 2 sınıf, 2 sn | SVM | 0,685 | 0,680 | 0,740 |
+| B: UTA-RLDD, 12 kişi, 2 sınıf, 60 sn | Random Forest | 0,757 | 0,756 | 0,857 |

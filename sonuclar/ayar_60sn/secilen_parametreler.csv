@@ -1,0 +1,16 @@
+model,parametre,en sık seçilen (12 dış kattan),kaç katta
+Logistic Regression,C,0.985 (medyan 0.53),3
+k-NN (k=5),n_neighbors,4 (medyan 23),4
+k-NN (k=5),weights,distance,7
+SVM (RBF),C,0.667 (medyan 1.6),4
+SVM (RBF),gamma,0.138 (medyan 0.0464),4
+Decision Tree,max_depth,8 (medyan 9.5),4
+Decision Tree,min_samples_leaf,17 (medyan 16),4
+Random Forest,max_depth,10 (medyan 10),6
+Random Forest,max_features,sqrt,7
+Random Forest,min_samples_leaf,8 (medyan 8),5
+Random Forest,n_estimators,288 (medyan 288),5
+Gradient Boosting,learning_rate,0.036 (medyan 0.0791),2
+Gradient Boosting,max_depth,2 (medyan 3.5),3
+Gradient Boosting,n_estimators,320 (medyan 241),3
+Gradient Boosting,subsample,0.893 (medyan 0.865),2
