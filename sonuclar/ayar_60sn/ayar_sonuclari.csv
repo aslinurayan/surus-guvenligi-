@@ -1,0 +1,13 @@
+model,ayar,accuracy,f1,roc_auc
+Logistic Regression,varsayılan,0.7551,0.7532,0.825
+Logistic Regression,ayarlı,0.7415,0.7414,0.8085
+k-NN (k=5),varsayılan,0.6667,0.6613,0.7307
+k-NN (k=5),ayarlı,0.6514,0.6476,0.7258
+SVM (RBF),varsayılan,0.7228,0.7202,0.8103
+SVM (RBF),ayarlı,0.6582,0.6531,0.7874
+Decision Tree,varsayılan,0.5748,0.5684,0.5906
+Decision Tree,ayarlı,0.6361,0.6355,0.7349
+Random Forest,varsayılan,0.7568,0.7565,0.8571
+Random Forest,ayarlı,0.7568,0.7567,0.8588
+Gradient Boosting,varsayılan,0.7483,0.7482,0.8487
+Gradient Boosting,ayarlı,0.7483,0.7483,0.8266

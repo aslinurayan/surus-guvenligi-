@@ -1,0 +1,31 @@
+MODEL KARŞILAŞTIRMASI
+Veri: veri  |  105 pencere (2 sn, 0.5 sn adım)  |  1 kişi: asli
+Yöntem: Her kaydın zaman dilimlerine göre 5 katlı doğrulama (TEK KİŞİ: sonuç iyimser olabilir)
+Metrikler sınıflar üzerinden makro ortalamadır. ROC-AUC: bire-karşı-hepsi, makro.
+Kural tabanlı sistem kesin etiket verdiği için AUC'si 0/1 skorlarla hesaplanır.
+
+Model                   Accuracy  Precision   Recall      F1   ROC-AUC
+Kural tabanlı              0.886      0.904    0.886   0.887     0.914
+Logistic Regression        0.905      0.905    0.905   0.904     0.980
+k-NN (k=5)                 0.867      0.867    0.867   0.866     0.957
+SVM (RBF)                  0.914      0.915    0.914   0.915     0.968
+Decision Tree              0.848      0.849    0.848   0.848     0.886
+Random Forest              0.924      0.925    0.924   0.924     0.977  <- en iyi F1
+Gradient Boosting          0.819      0.816    0.819   0.813     0.941
+
+Sınıf dağılımı:
+  Dikkatli             463 kare     35 pencere
+  Dikkati dağınık      463 kare     35 pencere
+  Uykulu               463 kare     35 pencere
+
+Random Forest - sınıf bazında:
+                 precision    recall  f1-score   support
+
+       Dikkatli       1.00      1.00      1.00        35
+Dikkati dağınık       0.91      0.86      0.88        35
+         Uykulu       0.86      0.91      0.89        35
+
+       accuracy                           0.92       105
+      macro avg       0.92      0.92      0.92       105
+   weighted avg       0.92      0.92      0.92       105
+
