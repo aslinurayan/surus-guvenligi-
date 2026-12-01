@@ -15,11 +15,12 @@ Python 3.10–3.12 önerilir (mediapipe bu sürümlerde sorunsuz çalışır).
 
 | Komut | Ne yapar |
 |---|---|
-| `demo_baslat.bat` (Windows, çift tık) | Kütüphaneleri kontrol eder/kurar, canlı demo / yedek / kamerasız seçimi sunar |
+| `demo_baslat.bat` (Windows, çift tık) | Kütüphaneleri kontrol eder/kurar, canlı demo / yedek / kamerasız / modelsiz seçimi sunar |
 | `python surus_guvenligi_demo.py` | Kamera ve simülasyon birlikte çalışır (asıl demo) |
 | `python surus_guvenligi_demo.py --otomatik` | 30 sn'lik hazır senaryo döngüsünü oynatır, kamera gerekmez (**sunum yedeği**) |
 | `python surus_guvenligi_demo.py --kamerasiz` | Kamera olmadan çalışır, sürücüyü D ve S tuşlarıyla simüle edersiniz |
 | `python surus_guvenligi_demo.py --kamera 1` | Harici kamera kullanır |
+| `python surus_guvenligi_demo.py --modelsiz` | Eğitilmiş model panelini kapatır (yalnızca kural tabanlı dikkat skoru) |
 
 Kamera modunda ilk 2 saniye **düz bakın ve gözlerinizi açık tutun**. Sistem bu sürede EAR eşiğini size göre kalibre eder. Gerekirse `C` tuşuyla kalibrasyonu yeniden yapabilirsiniz.
 
@@ -56,6 +57,15 @@ yola ≥ 3 sn bakmama      → UYARI (yol ne olursa olsun)
 BİLGİ seviyesi sesli alarm çalmaz; yalnızca bir kez yumuşak bir ton ve sarı bant verir.
 
 Dikkat skoru şunlardan hesaplanır: göz kapalı kalma süresi (EAR), yola bakmama süresi (baş yönü), PERCLOS (son 30 sn'de gözlerin kapalı olduğu oran) ve esneme (MAR).
+
+### Canlı model paneli (`canli_model.py`)
+
+Kamera görüntüsünün sağ üstündeki kutu, 6 kişinin verisiyle eğitilmiş Random Forest'ın (5 sn pencere, 20 özellik) canlı tahminidir: Dikkatli / Dağınık / Uykulu olasılıkları her 0,5 sn'de güncellenir. Kalibrasyondan sonraki ilk 5 sn pencere dolarken "izleniyor" yazar.
+
+- Özellikler eğitimdekiyle aynı kodla (`ozellikler.pencere_ozellikleri`) ve aynı ölçümlerle (`SurucuIzleyici`) hesaplanır.
+- Model **yalnızca gösterilir**; uyarıları kural tabanlı dikkat skoru ve füzyon motoru verir. Model yeni bir kişide yanılsa bile demo güvenli kalır.
+- `sonuclar/demo_modeli.joblib` yoksa ya da bilgisayardaki scikit-learn sürümü farklıysa model ilk açılışta `veri/` klasöründen birkaç saniyede yeniden eğitilir.
+- `python canli_model.py --test`: her kişiyi dışarıda bırakıp kaydını canlıdaymış gibi kare kare oynatır (6 kişi, 1291 canlı tahmin, doğruluk %74,9).
 
 Her oturum `oturum_kaydi_<tarih>.csv` dosyasına kaydedilir (hız, mesafe, TTC, EAR, dikkat, seviye). Bu veriyi rapordaki grafikler için kullanabilirsiniz.
 

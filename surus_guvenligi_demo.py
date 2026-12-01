@@ -25,6 +25,13 @@ Kurulum
     python surus_guvenligi_demo.py --kamerasiz   # kamera olmadan (klavye ile sürücü)
     python surus_guvenligi_demo.py --otomatik    # hazır senaryo (sunum yedeği)
     python surus_guvenligi_demo.py --kamera 1    # farklı kamera indeksi
+    python surus_guvenligi_demo.py --modelsiz    # eğitilmiş model panelini kapat
+
+Model paneli
+------------
+Kamera görüntüsünün sağ üstünde, eğitilmiş Random Forest'ın (6 kişi, 5 sn pencere)
+son 5 saniyeye bakarak verdiği Dikkatli / Dağınık / Uykulu olasılıkları gösterilir.
+Uyarıları yine kural tabanlı dikkat skoru ve füzyon motoru verir (bkz. canli_model.py).
 
 Tuşlar
 ------
@@ -62,6 +69,11 @@ try:
     import mediapipe as mp
 except ImportError:
     mp = None
+
+try:   # eğitilmiş Random Forest (canlı gösterim); yoksa demo modelsiz çalışır
+    from canli_model import CanliModel
+except Exception:  # noqa: BLE001
+    CanliModel = None
 
 
 # ----------------------------------------------------------------------------
@@ -581,6 +593,17 @@ class Uygulama:
         self.surucu = SurucuIzleyici(args.kamera, kamerasiz=args.kamerasiz or args.otomatik)
         self.sim = YolSimulasyonu(otomatik=args.otomatik)
         self.motor = FuzyonMotoru()
+        self.canli = None
+        self.canli_mesaj = ""
+        if not args.modelsiz and not args.otomatik:
+            if CanliModel is None:
+                self.canli_mesaj = "model yok (scikit-learn kurulu mu?)"
+            else:
+                try:
+                    self.canli = CanliModel()
+                except Exception as e:  # noqa: BLE001
+                    self.canli_mesaj = f"model yüklenemedi: {e}"[:40]
+                    print("Model paneli kapalı:", e)
         self.ding = None
         self._onceki_seviye = 0
         self.bip = self._bip_olustur()
@@ -674,6 +697,7 @@ class Uygulama:
                 self._carpisma_suresi = 0.0
 
             self.surucu.guncelle(dt, tuslar)
+            self._model_besle()
             self.sim.guncelle(dt, tuslar)
             seviye = self.motor.karar(self.surucu.dikkat, self.sim, self.surucu)
             self._ses(seviye)
@@ -699,6 +723,18 @@ class Uygulama:
             return True
         return getattr(e, "scancode", None) == getattr(pygame, f"KSCAN_{harf.upper()}", -1)
 
+    def _model_besle(self):
+        """Kalibrasyondan sonraki her kareyi canlı modele verir (eğitimdeki CSV ile aynı değerler)."""
+        d = self.surucu
+        if self.canli is None or (d.mod == "kamera" and not d.kalibre_bitti):
+            return
+        try:
+            self.canli.ekle(d.yuz_var, d.ear, d.ear_esik / 0.72, d.mar, d.yaw, d.pitch, t=self.gecen)
+        except Exception as e:  # noqa: BLE001  (model hatası demoyu durdurmasın)
+            print("Model paneli kapatıldı:", e)
+            self.canli = None
+            self.canli_mesaj = "model hatası, panel kapatıldı"
+
     def _sifirla(self):
         self.sim.sifirla()
         self.motor = FuzyonMotoru()
@@ -723,6 +759,8 @@ class Uygulama:
                     self.sim.ani_fren()
                 elif self._harf(e, "c"):
                     self.surucu.kalibrasyonu_sifirla()
+                    if self.canli is not None:
+                        self.canli.sifirla()
         k = pygame.key.get_pressed()
         return {
             "gaz": k[pygame.K_UP],
@@ -878,6 +916,7 @@ class Uygulama:
             self._sematik_yuz(kamera_alan)
         if d.durum_mesaji:
             self._yazi(d.durum_mesaji[:62], self.f_kucuk, SARI, x + 8, kamera_alan.bottom - 24)
+        self._ciz_model_kutusu(kamera_alan)
 
         # Ölçümler
         y = 350
@@ -933,6 +972,43 @@ class Uygulama:
         self._yazi("Oklar: gaz/fren/şerit  B: fren  D: bakma  S: göz  C: kalibre  R: sıfırla",
                    self.f_kucuk, GRI, x, YUKSEKLIK - 26)
 
+    def _ciz_model_kutusu(self, alan):
+        """Kamera görüntüsünün sağ üstünde eğitilmiş modelin canlı tahmini."""
+        if self.args.otomatik or self.args.modelsiz:
+            return
+        kutu = pygame.Rect(alan.right - 206, alan.y + 8, 198, 96)
+        zemin = pygame.Surface(kutu.size, pygame.SRCALPHA)
+        zemin.fill((12, 14, 18, 200))
+        self.ekran.blit(zemin, kutu)
+        pygame.draw.rect(self.ekran, MAVI, kutu, 1, border_radius=6)
+        self._yazi("MODEL (Random Forest, 5 sn)", self.f_kucuk, BEYAZ, kutu.x + 8, kutu.y + 6)
+        m = self.canli
+        if m is None:
+            self._yazi(self.canli_mesaj or "model kapalı", self.f_kucuk, GRI, kutu.x + 8, kutu.y + 34)
+            return
+        if m.olasilik is None:
+            if self.surucu.mod == "kamera" and not self.surucu.kalibre_bitti:
+                metin = "kalibrasyon bekleniyor"
+            else:
+                metin = f"5 sn izleniyor... %{100 * m.hazirlik:.0f}"
+            self._yazi(metin, self.f_kucuk, GRI, kutu.x + 8, kutu.y + 34)
+            return
+        adlar = {"dikkatli": "Dikkatli", "daginik": "Dağınık", "uykulu": "Uykulu"}
+        renkler = {"dikkatli": YESIL, "daginik": TURUNCU, "uykulu": KIRMIZI}
+        y = kutu.y + 28
+        for s in ("dikkatli", "daginik", "uykulu"):
+            p = m.olasilik.get(s, 0.0)
+            secili = s == m.tahmin
+            self._yazi(adlar[s], self.f_kucuk, BEYAZ if secili else GRI, kutu.x + 8, y)
+            cubuk = pygame.Rect(kutu.x + 78, y + 3, 76, 12)
+            pygame.draw.rect(self.ekran, KOYU, cubuk, border_radius=6)
+            if p > 0.01:
+                dolu = cubuk.copy()
+                dolu.width = max(4, int(cubuk.width * p))
+                pygame.draw.rect(self.ekran, renkler[s] if secili else GRI, dolu, border_radius=6)
+            self._yazi(f"%{100 * p:.0f}", self.f_kucuk, BEYAZ if secili else GRI, kutu.x + 160, y)
+            y += 21
+
     def _sematik_yuz(self, alan):
         """Kamera yokken sürücü durumunu temsil eden basit yüz çizimi."""
         d = self.surucu
@@ -975,6 +1051,8 @@ def main():
     p.add_argument("--kamerasiz", action="store_true", help="kamerasız çalış (klavye ile sürücü)")
     p.add_argument("--otomatik", action="store_true", help="hazır senaryoyu oynat (sunum yedeği)")
     p.add_argument("--kayitsiz", action="store_true", help="CSV kaydı tutma")
+    p.add_argument("--modelsiz", action="store_true",
+                   help="eğitilmiş model panelini kapat (yalnızca kural tabanlı dikkat skoru)")
     p.add_argument("--test-sure", type=float, default=None, help=argparse.SUPPRESS)
     p.add_argument("--test-goruntu", nargs="*", default=None, help=argparse.SUPPRESS)
     args = p.parse_args()
