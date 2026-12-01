@@ -15,6 +15,7 @@ Python 3.10–3.12 önerilir (mediapipe bu sürümlerde sorunsuz çalışır).
 
 | Komut | Ne yapar |
 |---|---|
+| `demo_baslat.bat` (Windows, çift tık) | Kütüphaneleri kontrol eder/kurar, canlı demo / yedek / kamerasız seçimi sunar |
 | `python surus_guvenligi_demo.py` | Kamera ve simülasyon birlikte çalışır (asıl demo) |
 | `python surus_guvenligi_demo.py --otomatik` | 30 sn'lik hazır senaryo döngüsünü oynatır, kamera gerekmez (**sunum yedeği**) |
 | `python surus_guvenligi_demo.py --kamerasiz` | Kamera olmadan çalışır, sürücüyü D ve S tuşlarıyla simüle edersiniz |
@@ -139,8 +140,16 @@ python model_ayarla.py --veri veri_dis --pencere 60 --cikti sonuclar/ayar_60sn
 
 ### Özet sonuçlar
 
+Tüm sonuçlar leave-one-person-out: model test ettiği kişiyi hiç görmez.
+
+```bash
+python model_karsilastir.py --veri veri --cikti sonuclar/A_6kisi_2sn
+python model_karsilastir.py --veri veri --pencere 5 --cikti sonuclar/A_6kisi_5sn
+```
+
 | Deney | En iyi model | Doğruluk | F1 | ROC-AUC |
 |---|---|---|---|---|
-| A: kendi kaydımız, 1 kişi, 3 sınıf, 2 sn | Random Forest | 0,924 | 0,924 | 0,977 |
+| A: kendi kayıtlarımız, 6 kişi, 3 sınıf, 2 sn | Lojistik Regresyon | 0,708 | 0,706 | 0,844 |
+| A: kendi kayıtlarımız, 6 kişi, 3 sınıf, 5 sn | Random Forest | 0,769 | 0,770 | 0,904 |
 | B: UTA-RLDD, 12 kişi, 2 sınıf, 2 sn | SVM | 0,685 | 0,680 | 0,740 |
 | B: UTA-RLDD, 12 kişi, 2 sınıf, 60 sn | Random Forest | 0,757 | 0,756 | 0,857 |
