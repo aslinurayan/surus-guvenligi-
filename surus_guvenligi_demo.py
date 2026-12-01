@@ -391,12 +391,22 @@ class YolSimulasyonu:
     def serit_degistir(self, yon):
         self.ego_serit_hedef = max(0, min(SERIT_SAYISI - 1, self.ego_serit_hedef + yon))
 
+    @property
+    def lider_konum(self):
+        """Lider aracın ego'ya göre konumu (m); geçildiyse negatif."""
+        return self.on_x - self.ego_x
+
+    def _arkadan_geliyor(self, serit, konum, v):
+        """Ego'nun şeridinde, hemen arkasında ve ondan hızlı mı?"""
+        return serit == self.ego_serit and -25 < konum <= -ARAC_BOY_M and v > self.ego_v
+
     def on_arac(self):
-        """Ego şeridindeki en yakın öndeki araç: (göreli konum m, hız m/s, kimlik) veya None."""
+        """Ego şeridindeki en yakın öndeki araç: (göreli konum m, hız m/s, kimlik) veya None.
+        Tamamen geçilmiş (arkada kalan) araçlar sayılmaz."""
         serit = self.ego_serit
         adaylar = []
-        if serit == EGO_SERIT:
-            adaylar.append((self.on_x - self.ego_x, self.on_v, "lider"))
+        if serit == EGO_SERIT and self.lider_konum > -ARAC_BOY_M:
+            adaylar.append((self.lider_konum, self.on_v, "lider"))
         for i, a in enumerate(self.diger):
             if a[0] == serit and a[1] > -ARAC_BOY_M:
                 adaylar.append((a[1], a[2], i))
@@ -440,7 +450,6 @@ class YolSimulasyonu:
             if self.on_fren <= 0:
                 self.on_hedef_v = (90 if self.otomatik else random.uniform(80, 100)) / 3.6
         self.on_v = self._hiz_yaklas(self.on_v, self.on_hedef_v, fren, dt)
-        self.on_x += self.on_v * dt
 
         # --- Ego araç (sürücü) ---
         if tuslar.get("gaz"):
@@ -456,6 +465,15 @@ class YolSimulasyonu:
         fark = self.ego_serit_hedef - self.ego_yan
         self.ego_yan += max(-2.5 * dt, min(2.5 * dt, fark))
 
+        # --- Liderin konumu (ego'nun yeni hızı ve şeridi belli olduktan sonra) ---
+        if self._arkadan_geliyor(EGO_SERIT, self.lider_konum, self.on_v):
+            self.on_v = self.ego_v          # geçilen lider ego'ya arkadan çarpmasın
+        self.on_x += self.on_v * dt
+        if self.lider_konum < -80:          # iyice geride kaldı: orta şeritte ileriden yeniden gelsin
+            self.on_x = self.ego_x + 150
+            self.on_v = self.on_hedef_v = random.uniform(80, 100) / 3.6
+            self.on_fren = 0.0
+
         # --- Diğer trafik ---
         for a in self.diger:
             fren = a[4] > 0
@@ -465,7 +483,7 @@ class YolSimulasyonu:
                     a[3] = random.uniform(80, 100) / 3.6
             a[2] = self._hiz_yaklas(a[2], a[3], fren, dt)
             # Ego'nun şeridinde arkadan gelen araç ego'ya çarpmasın, yavaşlasın
-            if a[0] == self.ego_serit and -25 < a[1] < -ARAC_BOY_M and a[2] > self.ego_v:
+            if self._arkadan_geliyor(a[0], a[1], a[2]):
                 a[2] = a[3] = self.ego_v
             a[1] += (a[2] - self.ego_v) * dt
             if not -80 < a[1] < 160:
@@ -850,7 +868,7 @@ class Uygulama:
                 self._arac(serit_x(serit), int(y), (150, 156, 168), fren=fren > 0)
 
         # Lider araç (orta şerit)
-        lider_y = ego_y - (s.on_x - s.ego_x) * olcek
+        lider_y = ego_y - s.lider_konum * olcek
         if lider_y > -80:
             self._arac(serit_x(EGO_SERIT), int(lider_y), (210, 210, 220), fren=s.on_fren > 0)
 
