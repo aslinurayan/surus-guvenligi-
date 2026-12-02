@@ -21,17 +21,17 @@ Kurulum
 
 Çalıştırma
 ----------
-    python surus_guvenligi_demo.py               # kamera + simülasyon
-    python surus_guvenligi_demo.py --kamerasiz   # kamera olmadan (klavye ile sürücü)
-    python surus_guvenligi_demo.py --otomatik    # hazır senaryo (sunum yedeği)
-    python surus_guvenligi_demo.py --kamera 1    # farklı kamera indeksi
-    python surus_guvenligi_demo.py --modelsiz    # eğitilmiş model panelini kapat
+    python demo.py               # kamera + simülasyon
+    python demo.py --kamerasiz   # kamera olmadan (klavye ile sürücü)
+    python demo.py --otomatik    # hazır senaryo (sunum yedeği)
+    python demo.py --kamera 1    # farklı kamera indeksi
+    python demo.py --modelsiz    # eğitilmiş model panelini kapat
 
 Model paneli
 ------------
 Kamera görüntüsünün sağ üstünde, eğitilmiş Random Forest'ın (6 kişi, 5 sn pencere)
 son 5 saniyeye bakarak verdiği Dikkatli / Dağınık / Uykulu olasılıkları gösterilir.
-Uyarıları yine kural tabanlı dikkat skoru ve füzyon motoru verir (bkz. canli_model.py).
+Uyarıları yine kural tabanlı dikkat skoru ve füzyon motoru verir (bkz. live_model.py).
 
 Tuşlar
 ------
@@ -43,7 +43,7 @@ Tuşlar
     R              : sıfırla           ESC / Q : çıkış
 
 İlk çalıştırmada yüz modeli (face_landmarker.task, ~3.6 MB) otomatik indirilir.
-Her oturum 'oturum_kaydi_<tarih>.csv' dosyasına kaydedilir (rapor için veri).
+Her oturum 'session_<tarih>.csv' dosyasına kaydedilir (rapor için veri).
 """
 
 import argparse
@@ -71,7 +71,7 @@ except ImportError:
     mp = None
 
 try:   # eğitilmiş Random Forest (canlı gösterim); yoksa demo modelsiz çalışır
-    from canli_model import CanliModel
+    from live_model import CanliModel
 except Exception:  # noqa: BLE001
     CanliModel = None
 
@@ -633,7 +633,7 @@ class Uygulama:
         self.kayit_dosya = None
         self.kayit = None
         if not args.kayitsiz:
-            ad = f"oturum_kaydi_{datetime.now():%Y%m%d_%H%M%S}.csv"
+            ad = f"session_{datetime.now():%Y%m%d_%H%M%S}.csv"
             self.kayit_dosya = open(ad, "w", newline="", encoding="utf-8")
             self.kayit = csv.writer(self.kayit_dosya)
             self.kayit.writerow(["zaman_s", "ego_kmh", "on_kmh", "mesafe_m", "ttc_s",

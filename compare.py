@@ -2,7 +2,7 @@
 """
 Altı sınıflandırıcının kural tabanlı sistemle karşılaştırılması
 ==============================================================
-model_egit.py ile aynı veri okuma, aynı 2 sn'lik pencereler, aynı 20 özellik ve
+train.py ile aynı veri okuma, aynı 2 sn'lik pencereler, aynı 20 özellik ve
 aynı çapraz doğrulama katları kullanılır. Bütün modeller birebir aynı katlarda
 değerlendirilir.
 
@@ -11,21 +11,21 @@ değerlendirilir.
                       (test dilimiyle örtüşen eğitim pencereleri atılır)
 
 Kullanım:
-    python model_karsilastir.py                          # veri/
-    python model_karsilastir.py --veri veri_dis          # örn. UTA-RLDD CSV'leri
-    python model_karsilastir.py --veri veri veri_dis     # ikisi birlikte
-    python model_karsilastir.py --veri veri_dis --pencere 60   # gerçek uykululuk: uzun pencere
+    python compare.py                                # data/
+    python compare.py --veri data_rldd               # örn. UTA-RLDD CSV'leri
+    python compare.py --veri data data_rldd          # ikisi birlikte
+    python compare.py --veri data_rldd --pencere 60  # gerçek uykululuk: uzun pencere
 
-Çıktılar (varsayılan sonuclar/karsilastirma/):
-    metrikler.csv               Accuracy, Precision, Recall, F1, ROC-AUC (makro)
-    tanimlayici_istatistik.csv  sınıf bazında ortalama, medyan, mod, std (kare düzeyi)
-    sinif_dagilimi.csv          kare ve pencere sayıları
-    rapor.txt                   özet + en iyi modelin sınıf bazında raporu
-    roc.png                     ROC eğrileri (makro, bire-karşı-hepsi)
-    metrikler.png               model başına metrik çubukları
-    karisiklik_<model>.png      en iyi model ve kural tabanlı sistem
-    ozellik_onemi.png           Random Forest Gini önemleri
-    dagilimlar.png              EAR / yaw / pitch / MAR dağılımları
+Çıktılar (varsayılan results/compare/):
+    metrics.csv            Accuracy, Precision, Recall, F1, ROC-AUC (makro)
+    stats.csv              sınıf bazında ortalama, medyan, mod, std (kare düzeyi)
+    class_counts.csv       kare ve pencere sayıları
+    report.txt             özet + en iyi modelin sınıf bazında raporu
+    roc.png                ROC eğrileri (makro, bire-karşı-hepsi)
+    metrics.png            model başına metrik çubukları
+    confusion_<model>.png  en iyi model ve kural tabanlı sistem
+    importance.png         Random Forest Gini önemleri
+    distributions.png      EAR / yaw / pitch / MAR dağılımları
 """
 import argparse
 import csv
@@ -35,9 +35,9 @@ import warnings
 
 import numpy as np
 
-import model_egit
-from model_egit import bloklari_oku, pencerelere_bol
-from ozellikler import OZELLIK_ADLARI, SINIF_ADLARI, SINIFLAR, kural_tahmini
+import train
+from train import bloklari_oku, pencerelere_bol
+from features import OZELLIK_ADLARI, SINIF_ADLARI, SINIFLAR, kural_tahmini
 
 try:
     from sklearn.base import clone
@@ -74,7 +74,7 @@ def modeller():
 
 
 def katlari_olustur(y, kisi, blok_no, aralik):
-    """model_egit.py ile aynı katlar."""
+    """train.py ile aynı katlar."""
     kisiler = sorted(set(kisi))
     if len(kisiler) >= 2:
         return "Bir kişiyi dışarıda bırak (leave-one-person-out)", \
@@ -175,15 +175,15 @@ def csv_yaz(yol, satirlar):
 
 def main():
     p = argparse.ArgumentParser(description="Altı sınıflandırıcıyı kural tabanlı sistemle karşılaştır")
-    p.add_argument("--veri", nargs="+", default=["veri"], help="CSV klasör(ler)i")
-    p.add_argument("--cikti", default=os.path.join("sonuclar", "karsilastirma"))
-    p.add_argument("--pencere", type=float, default=model_egit.PENCERE_SN,
+    p.add_argument("--veri", nargs="+", default=["data"], help="CSV klasör(ler)i")
+    p.add_argument("--cikti", default=os.path.join("results", "compare"))
+    p.add_argument("--pencere", type=float, default=train.PENCERE_SN,
                    help="pencere uzunluğu, sn (varsayılan 2). Gerçek uykululuk için 30-60 önerilir.")
     p.add_argument("--adim", type=float, default=None, help="pencere kayması, sn (varsayılan pencere/4)")
     args = p.parse_args()
-    model_egit.PENCERE_SN = args.pencere
-    model_egit.ADIM_SN = args.adim if args.adim else (model_egit.ADIM_SN if args.pencere == 2.0
-                                                      else args.pencere / 6)
+    train.PENCERE_SN = args.pencere
+    train.ADIM_SN = args.adim if args.adim else (train.ADIM_SN if args.pencere == 2.0
+                                                 else args.pencere / 6)
 
     bloklar = []
     for klasor in args.veri:
@@ -224,16 +224,16 @@ def main():
                       "roc_auc": round(makro_auc(y, olasiliklar[ad], siniflar), 4)})
 
     os.makedirs(args.cikti, exist_ok=True)
-    csv_yaz(os.path.join(args.cikti, "metrikler.csv"), sonuc)
+    csv_yaz(os.path.join(args.cikti, "metrics.csv"), sonuc)
 
     # Sınıf dağılımı ve tanımlayıcı istatistik
     kareler = kare_tablosu(args.veri)
     dagilim = [{"sinif": SINIF_ADLARI[s],
                 "kare": sum(1 for k in kareler if k["etiket"] == s),
                 "pencere": int((y == s).sum())} for s in siniflar]
-    csv_yaz(os.path.join(args.cikti, "sinif_dagilimi.csv"), dagilim)
+    csv_yaz(os.path.join(args.cikti, "class_counts.csv"), dagilim)
     tanim = tanimlayici(kareler, siniflar)
-    csv_yaz(os.path.join(args.cikti, "tanimlayici_istatistik.csv"), tanim)
+    csv_yaz(os.path.join(args.cikti, "stats.csv"), tanim)
 
     ogrenen = [r for r in sonuc if r["model"] != KURAL]
     en_iyi = max(ogrenen, key=lambda r: (r["f1"], r["accuracy"]))["model"]
@@ -241,8 +241,8 @@ def main():
     # Rapor
     satirlar = [
         "MODEL KARŞILAŞTIRMASI",
-        f"Veri: {', '.join(args.veri)}  |  {len(X)} pencere ({model_egit.PENCERE_SN:g} sn, "
-        f"{model_egit.ADIM_SN:g} sn adım)  |  {len(kisiler)} kişi: {', '.join(kisiler)}",
+        f"Veri: {', '.join(args.veri)}  |  {len(X)} pencere ({train.PENCERE_SN:g} sn, "
+        f"{train.ADIM_SN:g} sn adım)  |  {len(kisiler)} kişi: {', '.join(kisiler)}",
         f"Yöntem: {yontem}",
         "Metrikler sınıflar üzerinden makro ortalamadır. ROC-AUC: bire-karşı-hepsi, makro.",
         "Kural tabanlı sistem kesin etiket verdiği için AUC'si 0/1 skorlarla hesaplanır.",
@@ -264,7 +264,7 @@ def main():
             m = kisi == k
             satirlar.append(f"  {k:24s} {accuracy_score(y[m], tahminler[en_iyi][m]):.3f}  ({m.sum()} pencere)")
     rapor = "\n".join(satirlar)
-    with open(os.path.join(args.cikti, "rapor.txt"), "w", encoding="utf-8") as f:
+    with open(os.path.join(args.cikti, "report.txt"), "w", encoding="utf-8") as f:
         f.write(rapor + "\n")
     print("\n" + rapor)
 
@@ -309,7 +309,7 @@ def grafikler(cikti, sonuc, y, tahminler, olasiliklar, siniflar, adlar, en_iyi, 
     ax.legend(ncol=5, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, 1.0))
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
-    fig.savefig(os.path.join(cikti, "metrikler.png"), dpi=160)
+    fig.savefig(os.path.join(cikti, "metrics.png"), dpi=160)
     plt.close(fig)
 
     # Karışıklık matrisleri
@@ -328,8 +328,9 @@ def grafikler(cikti, sonuc, y, tahminler, olasiliklar, siniflar, adlar, en_iyi, 
                         color="white" if oran[r, c] > 0.5 else "black", fontsize=9)
         ax.set_title(f"{ad} - karışıklık matrisi")
         fig.tight_layout()
-        dosya = "".join(c for c in ad.lower().replace(" ", "_") if c.isalnum() or c == "_")
-        fig.savefig(os.path.join(cikti, f"karisiklik_{dosya}.png"), dpi=160)
+        dosya = "rule_based" if ad == KURAL else "".join(
+            c for c in ad.lower().replace(" ", "_") if c.isalnum() or c == "_")
+        fig.savefig(os.path.join(cikti, f"confusion_{dosya}.png"), dpi=160)
         plt.close(fig)
 
     # Random Forest özellik önemi (tüm veriyle)
@@ -340,7 +341,7 @@ def grafikler(cikti, sonuc, y, tahminler, olasiliklar, siniflar, adlar, en_iyi, 
     ax.set_xlabel("Gini önemi")
     ax.set_title("Random Forest - en önemli 10 özellik")
     fig.tight_layout()
-    fig.savefig(os.path.join(cikti, "ozellik_onemi.png"), dpi=160)
+    fig.savefig(os.path.join(cikti, "importance.png"), dpi=160)
     plt.close(fig)
 
     # Dağılımlar
@@ -353,7 +354,7 @@ def grafikler(cikti, sonuc, y, tahminler, olasiliklar, siniflar, adlar, en_iyi, 
         ax.set_title(sinyal.upper())
         ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
-    fig.savefig(os.path.join(cikti, "dagilimlar.png"), dpi=160)
+    fig.savefig(os.path.join(cikti, "distributions.png"), dpi=160)
     plt.close(fig)
 
 

@@ -28,18 +28,18 @@ echo 4) Canli demo, model paneli KAPALI (sadece kural tabanli dikkat skoru)
 echo.
 set /p SECIM=Seciminiz [1/2/3/4]: 
 if "%SECIM%"=="2" (
-  python surus_guvenligi_demo.py --otomatik
+  python demo.py --otomatik
 ) else if "%SECIM%"=="3" (
-  python surus_guvenligi_demo.py --kamerasiz
+  python demo.py --kamerasiz
 ) else if "%SECIM%"=="4" (
-  python surus_guvenligi_demo.py --modelsiz
+  python demo.py --modelsiz
 ) else (
   echo.
   echo Ekranin sag ustunde "Kalibrasyon: 2 sn duz bakin" yazmali.
   echo "klavye modu" yaziyorsa kamera veya mediapipe calismiyor demektir.
   echo Gonullu oturunca C tusuna basip 2 sn duz baktirin.
   echo Model kutusu (kamera goruntusunun sag ustu) 5 sn izledikten sonra tahmin verir.
-  python surus_guvenligi_demo.py
+  python demo.py
 )
 echo.
 pause

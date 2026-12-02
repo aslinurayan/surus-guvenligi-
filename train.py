@@ -2,7 +2,7 @@
 """
 Dikkat sınıflandırıcısının eğitimi ve değerlendirilmesi
 ======================================================
-veri/*.csv dosyalarını okur, 2 sn'lik pencerelere böler, her pencereden özellik
+data/*.csv dosyalarını okur, 2 sn'lik pencerelere böler, her pencereden özellik
 çıkarır ve bir Random Forest eğitir. Değerlendirme:
 
   * 2+ kişi varsa  -> "bir kişiyi dışarıda bırak" (leave-one-person-out):
@@ -12,13 +12,13 @@ veri/*.csv dosyalarını okur, 2 sn'lik pencerelere böler, her pencereden özel
 Model, bugünkü kural tabanlı sistemle aynı pencerelerde karşılaştırılır.
 
 Kullanım:
-    python model_egit.py                 # veri/ klasöründeki tüm CSV'ler
-    python model_egit.py --veri baska/klasor
+    python train.py  # data/ klasöründeki tüm CSV'ler
+    python train.py --veri baska/klasor
 
-Çıktılar (sonuclar/ klasörü):
-    dikkat_modeli.joblib    eğitilmiş model (tüm veriyle)
-    rapor.txt               doğruluk, F1, karışıklık matrisi, özellik önemleri
-    karisiklik_matrisi.png  (matplotlib kuruluysa)
+Çıktılar (results/ klasörü):
+    model.joblib   eğitilmiş model (tüm veriyle)
+    report.txt     doğruluk, F1, karışıklık matrisi, özellik önemleri
+    confusion.png  (matplotlib kuruluysa)
 """
 import argparse
 import csv
@@ -28,8 +28,8 @@ import sys
 
 import numpy as np
 
-from ozellikler import (ADIM_SN, OZELLIK_ADLARI, PENCERE_SN, SINIF_ADLARI, SINIFLAR,
-                        kural_tahmini, pencere_ozellikleri)
+from features import (ADIM_SN, OZELLIK_ADLARI, PENCERE_SN, SINIF_ADLARI, SINIFLAR,
+                      kural_tahmini, pencere_ozellikleri)
 
 try:
     import joblib
@@ -90,13 +90,13 @@ def yeni_model():
 
 def main():
     p = argparse.ArgumentParser(description="Dikkat sınıflandırıcısını eğit ve değerlendir")
-    p.add_argument("--veri", default="veri")
-    p.add_argument("--cikti", default="sonuclar")
+    p.add_argument("--veri", default="data")
+    p.add_argument("--cikti", default="results")
     args = p.parse_args()
 
     bloklar = bloklari_oku(args.veri)
     if not bloklar:
-        print(f"'{args.veri}' klasöründe veri yok. Önce:  python veri_topla.py --kisi <ad>")
+        print(f"'{args.veri}' klasöründe veri yok. Önce:  python collect.py --kisi <ad>")
         sys.exit(1)
     X, y, kisi, blok_no, aralik = pencerelere_bol(bloklar)
     kisiler = sorted(set(kisi))
@@ -165,9 +165,9 @@ def main():
 
     os.makedirs(args.cikti, exist_ok=True)
     joblib.dump({"model": model, "ozellikler": OZELLIK_ADLARI, "siniflar": list(model.classes_),
-                 "pencere_sn": PENCERE_SN}, os.path.join(args.cikti, "dikkat_modeli.joblib"))
+                 "pencere_sn": PENCERE_SN}, os.path.join(args.cikti, "model.joblib"))
     rapor = "\n".join(satirlar)
-    with open(os.path.join(args.cikti, "rapor.txt"), "w", encoding="utf-8") as f:
+    with open(os.path.join(args.cikti, "report.txt"), "w", encoding="utf-8") as f:
         f.write(rapor + "\n")
     print("\n" + rapor)
 
@@ -188,7 +188,7 @@ def main():
                         color="white" if oran[r, c] > 0.5 else "black", fontsize=9)
         ax.set_title("Random Forest - karışıklık matrisi")
         fig.tight_layout()
-        fig.savefig(os.path.join(args.cikti, "karisiklik_matrisi.png"), dpi=160)
+        fig.savefig(os.path.join(args.cikti, "confusion.png"), dpi=160)
     except Exception as e:  # noqa: BLE001
         print("(Grafik çizilemedi:", e, ")")
 

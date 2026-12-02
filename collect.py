@@ -7,14 +7,14 @@ Kamera karşısında üç durumu sırayla canlandırırsınız; program her kare
 Video kaydetmez (istenirse --video ile ayrıca kaydeder).
 
 Kullanım:
-    python veri_topla.py --kisi asli
-    python veri_topla.py --kisi mehmet --sure 120 --tekrar 2
-    python veri_topla.py --kisi ayse --kamera 1 --video
+    python collect.py --kisi asli
+    python collect.py --kisi mehmet --sure 120 --tekrar 2
+    python collect.py --kisi ayse --kamera 1 --video
 
 Tuşlar:  BOŞLUK kalibrasyonu başlat, sonra duraklat/devam   N sonraki aşama
         ESC bitir (o ana kadarki kayıt saklanır)
 
-Çıktı:  veri/<kisi>_<tarih>.csv
+Çıktı:  data/<kisi>_<tarih>.csv
 """
 import argparse
 import csv
@@ -25,8 +25,8 @@ from datetime import datetime
 
 import pygame
 
-from ozellikler import SINIF_ADLARI
-from surus_guvenligi_demo import SurucuIzleyici, cv2
+from features import SINIF_ADLARI
+from demo import SurucuIzleyici, cv2
 
 GEN, YUK = 960, 720
 KAMERA_W, KAMERA_H = 800, 450
@@ -59,9 +59,9 @@ def main():
     args = p.parse_args()
 
     kisi = "".join(c for c in args.kisi.lower() if c.isalnum() or c in "-_") or "kisi"
-    os.makedirs("veri", exist_ok=True)
+    os.makedirs("data", exist_ok=True)
     zaman_eki = f"{datetime.now():%Y%m%d_%H%M%S}"
-    csv_yol = os.path.join("veri", f"{kisi}_{zaman_eki}.csv")
+    csv_yol = os.path.join("data", f"{kisi}_{zaman_eki}.csv")
 
     pygame.init()
     pygame.display.set_caption("Veri toplama - Sürüş Güvenliği")

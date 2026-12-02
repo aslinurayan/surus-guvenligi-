@@ -3,10 +3,12 @@ __pycache__/
 .venv/
 
 # demo her çalıştırmada oturum kaydı üretir
+session_*.csv
 oturum_kaydi_*.csv
 
 # --video ile alınan kayıtlar yüz görüntüsü içerir ve büyüktür
 *.mp4
 
 # kalibrasyonu hatalı deneme kayıtları
+data/trial/
 veri/deneme/

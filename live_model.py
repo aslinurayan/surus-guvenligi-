@@ -4,18 +4,18 @@ Canlı model: eğitilmiş Random Forest'ı demoda çalıştırır
 =========================================================
 Demo her karede yüz ölçümlerini (yuz_var, ear, ear_ref, mar, yaw, pitch) buraya verir.
 Son PENCERE_SN saniyenin kareleri tutulur; her ADIM_SN saniyede bir, eğitimdeki
-20 özellik (ozellikler.pencere_ozellikleri) aynı kodla hesaplanır ve model
+20 özellik (features.pencere_ozellikleri) aynı kodla hesaplanır ve model
 Dikkatli / Dikkati dağınık / Uykulu olasılıklarını verir.
 
 Model sadece GÖSTERİLİR; uyarıları yine kural tabanlı dikkat skoru yönetir.
 
-Model dosyası: sonuclar/demo_modeli.joblib
-  * yoksa ya da başka bir scikit-learn sürümüyle kaydedildiyse veri/ klasöründeki
+Model dosyası: results/demo_model.joblib
+  * yoksa ya da başka bir scikit-learn sürümüyle kaydedildiyse data/ klasöründeki
     CSV'lerden birkaç saniyede yeniden eğitilir ve kaydedilir.
 
 Elle eğitmek için:
-    python canli_model.py            # veri/ ile eğit, sonuclar/demo_modeli.joblib'e kaydet
-    python canli_model.py --test     # her kişiyi dışarıda bırakıp canlı akışı CSV'den oynatır
+    python live_model.py         # data/ ile eğit, results/demo_model.joblib'e kaydet
+    python live_model.py --test  # her kişiyi dışarıda bırakıp canlı akışı CSV'den oynatır
 """
 import os
 import sys
@@ -25,13 +25,13 @@ from collections import deque
 
 import numpy as np
 
-from ozellikler import OZELLIK_ADLARI, SINIF_ADLARI, pencere_ozellikleri
+from features import OZELLIK_ADLARI, SINIF_ADLARI, pencere_ozellikleri
 
 PENCERE_SN = 5.0              # en iyi sonuç: 5 sn pencere (6 kişi LOPO, RF %76,9)
 ADIM_SN = 0.5                 # canlıda yarım saniyede bir tahmin
 KLASOR = os.path.dirname(os.path.abspath(__file__))
-MODEL_YOL = os.path.join(KLASOR, "sonuclar", "demo_modeli.joblib")
-VERI_KLASOR = os.path.join(KLASOR, "veri")
+MODEL_YOL = os.path.join(KLASOR, "results", "demo_model.joblib")
+VERI_KLASOR = os.path.join(KLASOR, "data")
 
 
 def _sklearn_surumu():
@@ -46,14 +46,14 @@ def _yeni_model():
 
 
 def egitim_verisi(klasor=VERI_KLASOR, haric_kisi=None):
-    """veri/ CSV'lerini 5 sn'lik pencerelere böler (model_egit.py ile aynı okuma)."""
-    import model_egit
-    model_egit.PENCERE_SN = PENCERE_SN
-    model_egit.ADIM_SN = PENCERE_SN / 6
-    bloklar = model_egit.bloklari_oku(klasor)
+    """data/ CSV'lerini 5 sn'lik pencerelere böler (train.py ile aynı okuma)."""
+    import train
+    train.PENCERE_SN = PENCERE_SN
+    train.ADIM_SN = PENCERE_SN / 6
+    bloklar = train.bloklari_oku(klasor)
     if haric_kisi is not None:
         bloklar = [b for b in bloklar if b[0] != haric_kisi]
-    X, y, kisi, _, _ = model_egit.pencerelere_bol(bloklar)
+    X, y, kisi, _, _ = train.pencerelere_bol(bloklar)
     return X, y, kisi
 
 
@@ -85,7 +85,7 @@ def model_yukle(yol=MODEL_YOL):
                 return paket
         except Exception:  # noqa: BLE001  (bozuk / farklı sürüm -> yeniden eğit)
             pass
-    print("Model bu bilgisayar için veri/ klasöründen eğitiliyor (birkaç saniye)...")
+    print("Model bu bilgisayar için data/ klasöründen eğitiliyor (birkaç saniye)...")
     return egit_ve_kaydet(yol=yol)
 
 

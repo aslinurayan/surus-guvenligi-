@@ -8,8 +8,8 @@ Dış döngü: bir kişiyi dışarıda bırak (test kişisi hiçbir aşamada gö
 Aynı katlarda varsayılan (sunumdaki) hiperparametrelerle karşılaştırılır.
 
 Kullanım:
-    python model_ayarla.py --veri veri_dis --pencere 60
-Çıktı: sonuclar/ayar/ayar_sonuclari.csv, secilen_parametreler.csv, rapor.txt
+    python tune.py --veri data_rldd --pencere 60
+Çıktı: results/tune/scores.csv, params.csv, report.txt
 """
 import argparse
 import csv
@@ -23,9 +23,9 @@ from sklearn.base import clone
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 from sklearn.model_selection import GroupKFold, RandomizedSearchCV
 
-import model_egit
-from model_egit import bloklari_oku, pencerelere_bol
-from model_karsilastir import modeller
+import train
+from train import bloklari_oku, pencerelere_bol
+from compare import modeller
 
 warnings.filterwarnings("ignore")
 
@@ -44,12 +44,12 @@ ARAMA = {   # pipeline adımları: StandardScaler + model -> önek gerekir
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--veri", nargs="+", default=["veri_dis"])
+    p.add_argument("--veri", nargs="+", default=["data_rldd"])
     p.add_argument("--pencere", type=float, default=60)
     p.add_argument("--n_iter", type=int, default=15)
-    p.add_argument("--cikti", default=os.path.join("sonuclar", "ayar"))
+    p.add_argument("--cikti", default=os.path.join("results", "tune"))
     a = p.parse_args()
-    model_egit.PENCERE_SN, model_egit.ADIM_SN = a.pencere, (0.5 if a.pencere == 2 else a.pencere / 6)
+    train.PENCERE_SN, train.ADIM_SN = a.pencere, (0.5 if a.pencere == 2 else a.pencere / 6)
 
     bloklar = [b for k in a.veri for b in bloklari_oku(k)]
     X, y, kisi, _, _ = pencerelere_bol(bloklar)
@@ -81,11 +81,11 @@ def main():
               f"   AUC {satirlar[-2]['roc_auc']:.3f} -> {satirlar[-1]['roc_auc']:.3f}")
 
     os.makedirs(a.cikti, exist_ok=True)
-    with open(os.path.join(a.cikti, "ayar_sonuclari.csv"), "w", newline="", encoding="utf-8") as f:
+    with open(os.path.join(a.cikti, "scores.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(satirlar[0]))
         w.writeheader()
         w.writerows(satirlar)
-    with open(os.path.join(a.cikti, "secilen_parametreler.csv"), "w", newline="", encoding="utf-8") as f:
+    with open(os.path.join(a.cikti, "params.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["model", "parametre", "en sık seçilen (12 dış kattan)", "kaç katta"])
         for ad, ls in secimler.items():

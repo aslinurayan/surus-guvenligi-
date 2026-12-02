@@ -15,12 +15,12 @@ Python 3.10–3.12 önerilir (mediapipe bu sürümlerde sorunsuz çalışır).
 
 | Komut | Ne yapar |
 |---|---|
-| `demo_baslat.bat` (Windows, çift tık) | Kütüphaneleri kontrol eder/kurar, canlı demo / yedek / kamerasız / modelsiz seçimi sunar |
-| `python surus_guvenligi_demo.py` | Kamera ve simülasyon birlikte çalışır (asıl demo) |
-| `python surus_guvenligi_demo.py --otomatik` | 30 sn'lik hazır senaryo döngüsünü oynatır, kamera gerekmez (**sunum yedeği**) |
-| `python surus_guvenligi_demo.py --kamerasiz` | Kamera olmadan çalışır, sürücüyü D ve S tuşlarıyla simüle edersiniz |
-| `python surus_guvenligi_demo.py --kamera 1` | Harici kamera kullanır |
-| `python surus_guvenligi_demo.py --modelsiz` | Eğitilmiş model panelini kapatır (yalnızca kural tabanlı dikkat skoru) |
+| `start.bat` (Windows, çift tık) | Kütüphaneleri kontrol eder/kurar, canlı demo / yedek / kamerasız / modelsiz seçimi sunar |
+| `python demo.py` | Kamera ve simülasyon birlikte çalışır (asıl demo) |
+| `python demo.py --otomatik` | 30 sn'lik hazır senaryo döngüsünü oynatır, kamera gerekmez (**sunum yedeği**) |
+| `python demo.py --kamerasiz` | Kamera olmadan çalışır, sürücüyü D ve S tuşlarıyla simüle edersiniz |
+| `python demo.py --kamera 1` | Harici kamera kullanır |
+| `python demo.py --modelsiz` | Eğitilmiş model panelini kapatır (yalnızca kural tabanlı dikkat skoru) |
 
 Kamera modunda ilk 2 saniye **düz bakın ve gözlerinizi açık tutun**. Sistem bu sürede EAR eşiğini size göre kalibre eder. Gerekirse `C` tuşuyla kalibrasyonu yeniden yapabilirsiniz.
 
@@ -58,24 +58,24 @@ BİLGİ seviyesi sesli alarm çalmaz; yalnızca bir kez yumuşak bir ton ve sar�
 
 Dikkat skoru şunlardan hesaplanır: göz kapalı kalma süresi (EAR), yola bakmama süresi (baş yönü), PERCLOS (son 30 sn'de gözlerin kapalı olduğu oran) ve esneme (MAR).
 
-### Canlı model paneli (`canli_model.py`)
+### Canlı model paneli (`live_model.py`)
 
 Kamera görüntüsünün sağ üstündeki kutu, 6 kişinin verisiyle eğitilmiş Random Forest'ın (5 sn pencere, 20 özellik) canlı tahminidir: Dikkatli / Dağınık / Uykulu olasılıkları her 0,5 sn'de güncellenir. Kalibrasyondan sonraki ilk 5 sn pencere dolarken "izleniyor" yazar.
 
-- Özellikler eğitimdekiyle aynı kodla (`ozellikler.pencere_ozellikleri`) ve aynı ölçümlerle (`SurucuIzleyici`) hesaplanır.
+- Özellikler eğitimdekiyle aynı kodla (`features.pencere_ozellikleri`) ve aynı ölçümlerle (`SurucuIzleyici`) hesaplanır.
 - Model **yalnızca gösterilir**; uyarıları kural tabanlı dikkat skoru ve füzyon motoru verir. Model yeni bir kişide yanılsa bile demo güvenli kalır.
-- `sonuclar/demo_modeli.joblib` yoksa ya da bilgisayardaki scikit-learn sürümü farklıysa model ilk açılışta `veri/` klasöründen birkaç saniyede yeniden eğitilir.
-- `python canli_model.py --test`: her kişiyi dışarıda bırakıp kaydını canlıdaymış gibi kare kare oynatır (6 kişi, 1291 canlı tahmin, doğruluk %74,9).
+- `results/demo_model.joblib` yoksa ya da bilgisayardaki scikit-learn sürümü farklıysa model ilk açılışta `data/` klasöründen birkaç saniyede yeniden eğitilir.
+- `python live_model.py --test`: her kişiyi dışarıda bırakıp kaydını canlıdaymış gibi kare kare oynatır (6 kişi, 1291 canlı tahmin, doğruluk %74,9).
 
-Her oturum `oturum_kaydi_<tarih>.csv` dosyasına kaydedilir (hız, mesafe, TTC, EAR, dikkat, seviye). Bu veriyi rapordaki grafikler için kullanabilirsiniz.
+Her oturum `session_<tarih>.csv` dosyasına kaydedilir (hız, mesafe, TTC, EAR, dikkat, seviye). Bu veriyi rapordaki grafikler için kullanabilirsiniz.
 
 ## Makine öğrenmesi: veri toplama ve model eğitimi
 
-Video çekmenize gerek yok. Kamera karşısında üç durumu sırayla canlandırırsınız. Program her karede yüz ölçümlerini (EAR, MAR, baş yönü) **etiketiyle birlikte** `veri/` klasörüne CSV olarak kaydeder.
+Video çekmenize gerek yok. Kamera karşısında üç durumu sırayla canlandırırsınız. Program her karede yüz ölçümlerini (EAR, MAR, baş yönü) **etiketiyle birlikte** `data/` klasörüne CSV olarak kaydeder.
 
 ```bash
-python3 veri_topla.py --kisi asli          # her durum 3 dk (toplam ~10 dk)
-python3 veri_topla.py --kisi mehmet --sure 120 --tekrar 2   # 2 dk'lık, iki tur
+python3 collect.py --kisi asli          # her durum 3 dk (toplam ~10 dk)
+python3 collect.py --kisi mehmet --sure 120 --tekrar 2   # 2 dk'lık, iki tur
 ```
 
 Ekran sırayla şunları söyler. Her kayıttan önce 6 sn hazırlanma süresi var:
@@ -91,61 +91,61 @@ Her ekip üyesi kendi adıyla bir kez kayıt alsın. Farklı ışık koşulları
 
 ### Kaydı depoya göndermek
 
-Kayıt bitince `veri/` klasöründe oluşan kendi CSV dosyanızı depoya ekleyin. Dosyanın adını değiştirmeyin.
+Kayıt bitince `data/` klasöründe oluşan kendi CSV dosyanızı depoya ekleyin. Dosyanın adını değiştirmeyin.
 
-- **Git kullanmadan:** GitHub'da depodaki `veri/` klasörünü açın, **Add file → Upload files** ile CSV'yi sürükleyin ve **Commit changes**'e basın.
-- **Git ile:** `git pull`, `git add veri/<dosya>.csv`, `git commit -m "<ad> kaydı"`, `git push`.
+- **Git kullanmadan:** GitHub'da depodaki `data/` klasörünü açın, **Add file → Upload files** ile CSV'yi sürükleyin ve **Commit changes**'e basın.
+- **Git ile:** `git pull`, `git add data/<dosya>.csv`, `git commit -m "<ad> kaydı"`, `git push`.
 
-Video (`*.mp4`) ve demo oturum kayıtları (`oturum_kaydi_*.csv`) `.gitignore` ile depo dışında tutulur.
+Video (`*.mp4`) ve demo oturum kayıtları (`session_*.csv`) `.gitignore` ile depo dışında tutulur.
 
 ### Modeli eğitmek
 
 ```bash
-python3 model_egit.py
+python3 train.py
 ```
 
-- `veri/` içindeki bütün CSV'ler 2 sn'lik pencerelere bölünür (0.5 sn adımla). Her pencereden 20 özellik çıkarılır: göz kırpma sayısı ve süresi, gözün kapalı kalma oranı, esneme, baş açıları, yola bakmama süresi vb.
+- `data/` içindeki bütün CSV'ler 2 sn'lik pencerelere bölünür (0.5 sn adımla). Her pencereden 20 özellik çıkarılır: göz kırpma sayısı ve süresi, gözün kapalı kalma oranı, esneme, baş açıları, yola bakmama süresi vb.
 - Model: **Random Forest**.
 - Değerlendirme: 2 veya daha fazla kişi varsa **bir kişiyi dışarıda bırakarak** test edilir. Model, test edildiği kişiyi eğitimde hiç görmez.
 - Aynı pencerelerde **kural tabanlı sistemle** karşılaştırılır. Raporda ikisinin doğruluk ve F1 değerleri yan yana yazar.
-- Çıktılar `sonuclar/` klasörüne yazılır: `rapor.txt`, `karisiklik_matrisi.png`, `dikkat_modeli.joblib`.
+- Çıktılar `results/` klasörüne yazılır: `report.txt`, `confusion.png`, `model.joblib`.
 
 ## Dış veri seti (UTA-RLDD) ve model karşılaştırması
 
-### Veri: `veri_dis/`
+### Veri: `data_rldd/`
 
 UTA-RLDD gerçek uykululuk veri setinden (Ghoddoosian vd., 2019) 12 katılımcının
 uyanık (0 → `dikkatli`) ve uykulu (10 → `uykulu`) videolarının ilk 5 dakikası.
-Videolar `colab/rldd_isle.ipynb` ile Google Colab'da işlendi: aynı MediaPipe noktaları,
-aynı EAR / MAR / yaw / pitch formülleri, `veri_topla.py` ile aynı CSV sütunları.
+Videolar `colab/rldd.ipynb` ile Google Colab'da işlendi: aynı MediaPipe noktaları,
+aynı EAR / MAR / yaw / pitch formülleri, `collect.py` ile aynı CSV sütunları.
 Kalibrasyon her kişinin uyanık videosunun ilk 60 saniyesinden alındı. Video saklanmaz.
 
 - Katılımcılar: Fold1 01–06, Fold5 55–60
 - 24 CSV, 207.537 kare, 30 fps. Bu veride "dikkati dağınık" sınıfı yok.
 
-### Model karşılaştırması: `model_karsilastir.py`
+### Model karşılaştırması: `compare.py`
 
 6 model (LR, k-NN, SVM, Karar Ağacı, Random Forest, Gradient Boosting) ve kural tabanlı
 sistem aynı katlarda karşılaştırılır. 2+ kişi varsa leave-one-person-out, tek kişi varsa
-`model_egit.py` ile aynı bloklu 5 katlı doğrulama kullanılır.
+`train.py` ile aynı bloklu 5 katlı doğrulama kullanılır.
 
 ```bash
-python model_karsilastir.py                                   # veri/ (sunumdaki A tablosu)
-python model_karsilastir.py --veri veri_dis --cikti sonuclar/rldd_12kisi_2sn
-python model_karsilastir.py --veri veri_dis --pencere 60 --cikti sonuclar/rldd_12kisi_60sn
+python compare.py                                   # data/ (sunumdaki A tablosu)
+python compare.py --veri data_rldd --cikti results/rldd_2s
+python compare.py --veri data_rldd --pencere 60 --cikti results/rldd_60s
 ```
 
-Çıktılar: `metrikler.csv` (Accuracy, Precision, Recall, F1, ROC-AUC), `tanimlayici_istatistik.csv`
-(ortalama, medyan, mod, std), `sinif_dagilimi.csv`, `rapor.txt`, `roc.png`, `metrikler.png`,
-karışıklık matrisleri, `ozellik_onemi.png`, `dagilimlar.png`.
+Çıktılar: `metrics.csv` (Accuracy, Precision, Recall, F1, ROC-AUC), `stats.csv`
+(ortalama, medyan, mod, std), `class_counts.csv`, `report.txt`, `roc.png`, `metrics.png`,
+karışıklık matrisleri, `importance.png`, `distributions.png`.
 
-### Hiperparametre ayarı: `model_ayarla.py`
+### Hiperparametre ayarı: `tune.py`
 
 İç içe doğrulama: dış döngüde bir kişi test için ayrılır, iç döngüde kalan kişilerle
 RandomizedSearchCV (15 ayar, kişiye göre GroupKFold, makro F1) çalışır.
 
 ```bash
-python model_ayarla.py --veri veri_dis --pencere 60 --cikti sonuclar/ayar_60sn
+python tune.py --veri data_rldd --pencere 60 --cikti results/tune_60s
 ```
 
 ### Özet sonuçlar
@@ -153,8 +153,8 @@ python model_ayarla.py --veri veri_dis --pencere 60 --cikti sonuclar/ayar_60sn
 Tüm sonuçlar leave-one-person-out: model test ettiği kişiyi hiç görmez.
 
 ```bash
-python model_karsilastir.py --veri veri --cikti sonuclar/A_6kisi_2sn
-python model_karsilastir.py --veri veri --pencere 5 --cikti sonuclar/A_6kisi_5sn
+python compare.py --veri data --cikti results/own_2s
+python compare.py --veri data --pencere 5 --cikti results/own_5s
 ```
 
 | Deney | En iyi model | Doğruluk | F1 | ROC-AUC |
