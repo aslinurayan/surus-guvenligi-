@@ -51,7 +51,7 @@ def bloklari_oku(klasor):
         mevcut, onceki = [], None
         for s in satirlar + [None]:
             if s is None or s["etiket"] != onceki or (
-                    mevcut and float(s["zaman_s"]) - float(mevcut[-1]["zaman_s"]) > 1.0):
+                    mevcut and abs(float(s["zaman_s"]) - float(mevcut[-1]["zaman_s"])) > 1.0):
                 if mevcut:
                     bloklar.append(_blok(mevcut))
                 mevcut = []

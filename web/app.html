@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sürüş Güvenliği Erken Uyarı</title>
+<style>
+  :root {
+    --bg: #0F141D; --panel: #161C27; --panel2: #1D2533; --line: #2A3445; --ink: #EBEEF2; --soft: #9AA3B2;
+    --green: #40C070; --yellow: #F0C440; --orange: #F58C32; --red: #E63C3C; --blue: #468CF0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1320px; margin: 0 auto; padding: 16px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  h1 { font-size: 20px; margin: 0; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
+  @media (max-width: 1000px) { .wrap { grid-template-columns: 1fr; } }
+  canvas { width: 100%; height: auto; display: block; border-radius: 12px; background: #222; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .ttl { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--soft); margin: 0 0 8px; }
+  .vid { position: relative; aspect-ratio: 4/3; background: #000; border-radius: 8px; overflow: hidden; }
+  .vid video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  .vid .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; color: var(--soft); }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-variant-numeric: tabular-nums; margin-top: 10px; }
+  .kv span { color: var(--soft); } .kv b { font-weight: 600; text-align: right; }
+  .score { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .score .bar { flex: 1; height: 12px; background: var(--panel2); border-radius: 6px; overflow: hidden; }
+  .score .bar div { height: 100%; width: 100%; background: var(--green); }
+  .score b { font-size: 20px; min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+  .level { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+  .badge { padding: 6px 14px; border-radius: 8px; font-weight: 800; color: #11151C; min-width: 96px; text-align: center; }
+  .counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; text-align: center; }
+  .counts div { background: var(--panel2); border-radius: 8px; padding: 8px 4px; }
+  .counts b { display: block; font-size: 22px; } .counts span { font-size: 12px; color: var(--soft); }
+  button, select { font: inherit; color: var(--ink); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .keys { color: var(--soft); font-size: 13px; margin-top: 8px; }
+  kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: 12px ui-monospace, monospace; color: var(--ink); }
+  .start { position: fixed; inset: 0; background: rgba(10,13,19,.88); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
+  .start .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 24px; max-width: 560px; }
+  .start h2 { margin: 0 0 8px; }
+  .start p { color: var(--soft); }
+  .hidden { display: none !important; }
+  .olas { display: grid; grid-template-columns: 120px 1fr 52px; align-items: center; gap: 10px; margin-top: 6px; }
+  .olas span { color: var(--soft); } .olas b { text-align: right; font-variant-numeric: tabular-nums; }
+  .olas .bar { height: 10px; background: var(--panel2); border-radius: 5px; overflow: hidden; }
+  .olas .bar div { height: 100%; width: 0; }
+  #pDik { background: var(--green); } #pDag { background: var(--orange); } #pUyk { background: #A47BE0; }
+  .kaynak { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--soft); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Sürüş Güvenliği ve Kaza Erken Uyarı Motoru</h1>
+    <div class="btns">
+      <select id="mod" aria-label="Mod">
+        <option value="kamera">Kamera modu</option>
+        <option value="klavye">Kamerasız (D / S tuşları)</option>
+        <option value="otomatik">Otomatik senaryo (sunum yedeği)</option>
+      </select>
+      <button id="btnFren">B · Ani fren</button>
+      <button id="btnKal">C · Kalibrasyon</button>
+      <button id="btnSifirla">R · Sıfırla</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div>
+      <canvas id="yol" width="760" height="720" aria-label="Yol simülasyonu"></canvas>
+      <p class="keys"><kbd>↑</kbd>/<kbd>↓</kbd> veya <kbd>Boşluk</kbd> gaz/fren · <kbd>←</kbd>/<kbd>→</kbd> şerit · <kbd>B</kbd> öndeki araç ani fren · <kbd>D</kbd> basılı: yola bakmıyor · <kbd>S</kbd> basılı: gözler kapalı · <kbd>C</kbd> kalibrasyon · <kbd>R</kbd> sıfırla</p>
+    </div>
+    <div>
+      <section class="panel">
+        <p class="ttl">Sürücü izleme · <span id="kaynak">kamera</span></p>
+        <div class="vid"><video id="video" playsinline muted></video><div class="msg" id="vidMsg">Kamera kapalı</div></div>
+        <div class="kv">
+          <span>EAR (göz açıklığı)</span><b id="vEar">–</b>
+          <span>Göz kapalı süresi</span><b id="vGoz">–</b>
+          <span>Baş yönü (yaw / pitch)</span><b id="vBas">–</b>
+          <span>Yola bakmama süresi</span><b id="vBak">–</b>
+          <span>PERCLOS (30 sn)</span><b id="vPer">–</b>
+        </div>
+        <div class="score"><span>Dikkat skoru</span><div class="bar"><div id="skorBar"></div></div><b id="skor">1.00</b></div>
+        <p class="keys" id="skorKaynak"></p>
+        <p class="keys" id="kalMsg"></p>
+      </section>
+      <section class="panel">
+        <p class="ttl">Öğrenilmiş model · lojistik regresyon</p>
+        <p class="keys" style="margin-top:0" id="modelBilgi">Kendi veri setimizle eğitildi.</p>
+        <div class="olas"><span>Dikkatli</span><div class="bar"><div id="pDik"></div></div><b id="vDik">–</b></div>
+        <div class="olas"><span>Dikkati dağınık</span><div class="bar"><div id="pDag"></div></div><b id="vDag">–</b></div>
+        <div class="olas"><span>Uykulu</span><div class="bar"><div id="pUyk"></div></div><b id="vUyk">–</b></div>
+        <p style="margin:8px 0 0"><b id="modelKarar">Model: bekleniyor…</b></p>
+        <label class="kaynak">Füzyona giden dikkat skoru:
+          <select id="kaynakSec"><option value="model" selected>Model + kurallar</option><option value="kural">Sadece kurallar</option></select>
+        </label>
+      </section>
+      <section class="panel">
+        <p class="ttl">Füzyon karar motoru</p>
+        <p class="keys" style="margin-top:0">Uyarlanmış TTC eşiği: <b id="esik">2.5 sn</b> (dikkatli 2.5 · dikkatsiz 4.0)</p>
+        <div class="level"><div class="badge" id="badge">NORMAL</div><b id="mesaj">Risk yok</b></div>
+        <p class="keys" id="neden" style="margin-top:8px">Neden: –</p>
+        <p class="ttl" style="margin-top:14px">Sesli alarm sayısı (bu oturum)</p>
+        <div class="counts">
+          <div><b id="cF">0</b><span>Füzyon</span></div>
+          <div><b id="cY">0</b><span>Sadece yol</span></div>
+          <div><b id="cS">0</b><span>Sadece sürücü</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="start" id="start">
+  <div class="box">
+    <h2>Demo</h2>
+    <p>Kamera sürücüyü izler, simülasyon öndeki aracın mesafesini ve çarpışmaya kalan süreyi (TTC) üretir. Füzyon motoru ikisini birleştirir ve alarmı yalnızca gerçek risk olduğunda verir.</p>
+    <p>Kamera modunda ilk 2 saniye <b>düz bakın, gözleriniz açık</b>: sistem eşikleri size göre ayarlar. Video hiçbir yere gönderilmez.</p>
+    <div class="btns" style="margin-top:12px">
+      <button class="primary" data-m="kamera">Kamerayla başlat</button>
+      <button data-m="klavye">Kamerasız başlat</button>
+      <button data-m="otomatik">Otomatik senaryo</button>
+    </div>
+    <p id="startMsg" style="color: var(--red)"></p>
+  </div>
+</div>
+
+<script type="module">
+// ======================= Sabitler (demo.py ile aynı) =======================
+const PPM = 6.0, ARAC_BOY = 4.5, SERIT_SAYISI = 3, EGO_SERIT = 1;
+const SOL_GOZ = [33,160,158,133,153,144], SAG_GOZ = [362,385,387,263,373,380], AGIZ = [61,291,13,14];
+const BURUN = 1, SOL_YANAK = 234, SAG_YANAK = 454, ALIN = 10, CENE = 152;
+const MP = "0.10.14";
+const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const RENK = ["#40C070", "#F0C440", "#F58C32", "#E63C3C"];
+const AD = ["NORMAL", "BİLGİ", "UYARI", "ACİL"];
+const MESAJ = ["Risk yok", "Dikkatiniz dağıldı - yola bakın", "Öndeki araca yaklaşıyorsunuz", "FREN YAPIN!  ÇARPIŞMA RİSKİ"];
+const SENARYOLAR = [[0, "Senaryo 1/3: Sürücü dikkatsiz, yol güvenli → sadece hafif BİLGİ"],
+                    [9, "Senaryo 2/3: Sürücü dikkatli, öndeki araç fren yapıyor → UYARI"],
+                    [18, "Senaryo 3/3: Sürücü dikkatsiz + ani fren → ERKEN ACİL alarm"]];
+const DONGU = 30;
+const $ = (id) => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const uz = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const medyan = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m-1] + s[m]) / 2; };
+
+// ======================= 1) Sürücü izleme =======================
+class Surucu {
+  constructor() { this.landmarker = null; this.video = $("video"); this.mod = "klavye"; this.sifirla(); }
+  sifirla() {
+    this.ear = 0.3; this.mar = 0; this.yaw = 0; this.pitch = 0; this.yuz = false;
+    this.goz = 0; this.bak = 0; this.yuzYok = 0; this.esneme = 0; this.perclos = []; this.dikkat = 1;
+    this.zGoz = 0; this.zBak = 0; this.kareler = []; this.yeniKare = false; this.temiz = 0; this.kalibrasyonuSifirla();
+  }
+  kalibrasyonuSifirla() { this.kareler = []; this.kal = []; this.kalBitti = false; this.esik = 0.21; this.yaw0 = 0; this.pitch0 = 0; this.kalT = 0; }
+  // kalibrasyon aşaması: 0-3 sn geri sayım (ölçüm yok), 3-5 sn ölçüm
+  get kalGeriSayim() { return Math.max(0, 3 - this.kalT); }
+  async kameraAc() {
+    const vision = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP}/vision_bundle.mjs`);
+    const fs = await vision.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP}/wasm`);
+    this.landmarker = await vision.FaceLandmarker.createFromOptions(fs, {
+      baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" }, runningMode: "VIDEO", numFaces: 1,
+      minFaceDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+    this.akis = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    this.video.srcObject = this.akis; await this.video.play();
+    this.mod = "kamera"; this.sonVt = -1; this.sonTs = -1;
+  }
+  kameraKapat() { if (this.akis) this.akis.getTracks().forEach((t) => t.stop()); this.akis = null; this.mod = "klavye"; }
+  guncelle(dt, t, tus) {
+    if (this.mod === "kamera" && !this.kalBitti) this.kalT += dt;
+    this.yeniKare = false;
+    if (this.mod === "kamera") this._kamera(dt); else { this._klavye(tus); this.yeniKare = true; }
+    if (this.yeniKare && !(this.mod === "kamera" && !this.kalBitti)) {
+      // modelin 2 saniyelik penceresi için kare kaydı (collect.py ile aynı alanlar)
+      this.kareler.push({ t, yuz: this.yuz ? 1 : 0, ear: this.ear, ear_ref: this.esik / 0.72, mar: this.mar,
+        yaw: this.yuz ? this.yaw : 0, pitch: this.yuz ? this.pitch : 0 });
+      while (this.kareler.length && this.kareler[0].t < t - DIKKAT_MODELI.pencere_sn) this.kareler.shift();
+    }
+    this.zGoz = tus.goz ? this.zGoz + dt : 0; this.zBak = tus.bak ? this.zBak + dt : 0;
+    this.goz = Math.max(this.goz, this.zGoz); this.bak = Math.max(this.bak, this.zBak);
+    this.perclos.push([t, this.goz > 0 ? 1 : 0]);
+    while (this.perclos.length && this.perclos[0][0] < t - 30) this.perclos.shift();
+    this.dikkat = (this.mod === "kamera" && !this.kalBitti) ? 1 : this._skor();
+    // şu an yola bakıyor ve gözler açık: kesintisiz süre (modelin penceresi temizlenmeden toparlanmak için)
+    this.temiz = (this.yuz && this.goz === 0 && this.bak === 0) ? this.temiz + dt : 0;
+  }
+  _klavye(tus) { this.yuz = true; this.ear = tus.goz ? 0.08 : 0.30; this.mar = 0.05; this.yaw = tus.bak ? 45 : 0; this.pitch = 0; this.goz = 0; this.bak = 0; }
+  _kamera(dt) {
+    const v = this.video;
+    if (v.readyState < 2) return;
+    if (v.currentTime === this.sonVt) { // yeni kare yok: süreleri yine de ilerlet
+      if (this.yuz) { this.goz = this.ear < this.esik ? this.goz + dt : 0; this.bak = this._bakmiyor() ? this.bak + dt : 0; this.esneme = this.mar > 0.6 ? this.esneme + dt : 0; }
+      else { this.yuzYok += dt; this.bak = this.yuzYok; }
+      return;
+    }
+    this.sonVt = v.currentTime; this.yeniKare = true;
+    const ts = Math.max(this.sonTs + 1, Math.round(performance.now())); this.sonTs = ts;
+    const s = this.landmarker.detectForVideo(v, ts);
+    this.yuz = !!(s.faceLandmarks && s.faceLandmarks.length);
+    if (!this.yuz) { this.yuzYok += dt; this.goz = 0; this.bak = this.yuzYok; return; }
+    this.yuzYok = 0;
+    const w = v.videoWidth, h = v.videoHeight;
+    const n = s.faceLandmarks[0].map((p) => [(1 - p.x) * w, p.y * h]);
+    const e6 = (p) => (uz(p[1], p[5]) + uz(p[2], p[4])) / (2 * uz(p[0], p[3]) + 1e-6);
+    this.ear = (e6(SOL_GOZ.map((i) => n[i])) + e6(SAG_GOZ.map((i) => n[i]))) / 2;
+    const m = AGIZ.map((i) => n[i]); this.mar = uz(m[2], m[3]) / (uz(m[0], m[1]) + 1e-6);
+    const yatay = clamp((n[BURUN][0] - n[SOL_YANAK][0]) / (n[SAG_YANAK][0] - n[SOL_YANAK][0] + 1e-6), 0, 1);
+    const dikey = clamp((n[BURUN][1] - n[ALIN][1]) / (n[CENE][1] - n[ALIN][1] + 1e-6), 0, 1);
+    const yaw = (yatay - 0.5) * 180, pitch = (dikey - 0.55) * 180;
+    if (!this.kalBitti) {
+      if (this.kalT >= 3) this.kal.push([this.ear, yaw, pitch]);
+      if (this.kalT >= 5 && this.kal.length >= 20) {
+        this.esik = Math.max(0.12, 0.72 * medyan(this.kal.map((k) => k[0])));
+        this.yaw0 = medyan(this.kal.map((k) => k[1])); this.pitch0 = medyan(this.kal.map((k) => k[2]));
+        this.kalBitti = true;
+      }
+    }
+    this.yaw = yaw - this.yaw0; this.pitch = pitch - this.pitch0;
+    this.goz = this.ear < this.esik ? this.goz + dt : 0;
+    this.bak = this._bakmiyor() ? this.bak + dt : 0;
+    this.esneme = this.mar > 0.6 ? this.esneme + dt : 0;
+  }
+  _bakmiyor() { return Math.abs(this.yaw) > 25 || Math.abs(this.pitch) > 20; }
+  _skor() {
+    const cG = clamp((this.goz - 0.4) / 1.2, 0, 1), cB = clamp((this.bak - 0.5) / 1.5, 0, 1);
+    const per = this.perclos.length ? this.perclos.reduce((s, p) => s + p[1], 0) / this.perclos.length : 0;
+    const cP = clamp((per - 0.15) / 0.25, 0, 1), cE = this.esneme > 1.0 ? 0.3 : 0;
+    return Math.max(0, 1 - Math.max(cG, cB, 0.6 * cP + cE));
+  }
+  get perclosOran() { return this.perclos.length ? this.perclos.reduce((s, p) => s + p[1], 0) / this.perclos.length : 0; }
+}
+
+// ======================= 2) Yol simülasyonu =======================
+class Yol {
+  constructor(otomatik) { this.otomatik = otomatik; this.sifirla(); }
+  sifirla() {
+    this.egoX = 0; this.egoV = 90 / 3.6; this.hedefV = this.egoV; this.seritHedef = EGO_SERIT; this.yan = EGO_SERIT;
+    this.onX = 45; this.onV = 90 / 3.6; this.onHedef = this.onV; this.onFren = 0; this.sonraki = rnd(8, 14);
+    this.carpisma = false; this.kayma = 0;
+    this.diger = Array.from({ length: 5 }, () => { const v = rnd(22, 30); return [pick([0, 2]), rnd(-60, 120), v, v, 0]; });
+  }
+  get serit() { return Math.round(this.yan); }
+  seritDegistir(y) { this.seritHedef = clamp(this.seritHedef + y, 0, SERIT_SAYISI - 1); }
+  onArac() {
+    const a = [];
+    // Yalnızca ÖNDEKİ araçlar: burnu ego'nun burnunun önünde olanlar (rel > 0).
+    // Sollanan / yanda kalan araçlar (rel <= 0) artık "öndeki araç" sayılmaz.
+    if (this.serit === EGO_SERIT && this.onX - this.egoX > 0) a.push([this.onX - this.egoX, this.onV, "lider"]);
+    this.diger.forEach((d, i) => { if (d[0] === this.serit && d[1] > 0) a.push([d[1], d[2], i]); });
+    return a.length ? a.reduce((m, x) => (x[0] < m[0] ? x : m)) : null;
+  }
+  aniFren(hedefKmh, sure) {
+    sure = sure ?? rnd(2, 3); const hedef = (hedefKmh ?? rnd(25, 45)) / 3.6;
+    const on = this.onArac();
+    if (on && on[2] !== "lider") { const d = this.diger[on[2]]; d[3] = hedef; d[4] = sure; return; }
+    this.onFren = sure; this.onHedef = hedef;
+  }
+  static yaklas(v, h, fren, dt) {
+    if (fren && v > h) return Math.max(0, v - 7 * dt);
+    if (Math.abs(v - h) < 0.3) return v;
+    return v + (v < h ? 1.5 : -1.0) * dt;
+  }
+  guncelle(dt, tus) {
+    if (this.carpisma) return;
+    if (!this.otomatik) {
+      this.sonraki -= dt;
+      if (this.sonraki <= 0) { this.onFren = rnd(2, 3); this.onHedef = rnd(25, 45) / 3.6; this.sonraki = rnd(12, 20); }
+    }
+    let fren = this.onFren > 0;
+    if (fren) { this.onFren -= dt; if (this.onFren <= 0) this.onHedef = (this.otomatik ? 90 : rnd(80, 100)) / 3.6; }
+    this.onV = Yol.yaklas(this.onV, this.onHedef, fren, dt);
+    const liderRel = this.onX - this.egoX;
+    // sollanan lider araç arkadan ego'ya çarpmasın; çok geride kalınca ileride yeniden belirsin
+    if (this.serit === EGO_SERIT && liderRel > -25 && liderRel <= 0 && this.onV > this.egoV) this.onV = this.onHedef = this.egoV;
+    if (liderRel < -60) { this.onX = this.egoX + 130; this.onV = this.onHedef = rnd(22, 26); this.onFren = 0; }
+    this.onX += this.onV * dt;
+    if (tus.gaz) this.hedefV = Math.min(140 / 3.6, this.hedefV + 8 * dt);
+    if (tus.fren) { this.egoV = Math.max(0, this.egoV - 8 * dt); this.hedefV = this.egoV; }
+    else this.egoV += clamp(this.hedefV - this.egoV, -2, 2) * dt;
+    this.egoX += this.egoV * dt;
+    this.yan += clamp(this.seritHedef - this.yan, -2.5 * dt, 2.5 * dt);
+    for (const d of this.diger) {
+      fren = d[4] > 0;
+      if (fren) { d[4] -= dt; if (d[4] <= 0) d[3] = rnd(80, 100) / 3.6; }
+      d[2] = Yol.yaklas(d[2], d[3], fren, dt);
+      if (d[0] === this.serit && d[1] > -25 && d[1] <= 0 && d[2] > this.egoV) d[2] = d[3] = this.egoV;
+      d[1] += (d[2] - this.egoV) * dt;
+      if (!(d[1] > -80 && d[1] < 160)) { const v = rnd(22, 32); d.splice(0, 5, pick([0, 2]), pick([-70, 150]), v, v, 0); }
+    }
+    this.kayma = (this.kayma + this.egoV * dt) % 12;
+    if (this.mesafe <= 0) this.carpisma = true;
+  }
+  get mesafe() { const o = this.onArac(); return o ? o[0] - ARAC_BOY : Infinity; }
+  get onHiz() { const o = this.onArac(); return o ? o[1] : null; }
+  get yaklasma() { const o = this.onArac(); return o ? this.egoV - o[1] : 0; }
+  get ttc() { return this.yaklasma <= 0.05 || !isFinite(this.mesafe) ? Infinity : Math.max(0, this.mesafe) / this.yaklasma; }
+  get takip() { return this.egoV < 0.5 || !isFinite(this.mesafe) ? Infinity : Math.max(0, this.mesafe) / this.egoV; }
+}
+
+// ======================= 3) Füzyon motoru =======================
+class Fuzyon {
+  constructor() { this.seviye = 0; this.mesaj = MESAJ[0]; this.esik = 2.5; this.sayac = { f: 0, y: 0, s: 0 }; this.onceki = { f: false, y: false, s: false }; }
+  karar(dikkat, sim, sr) {
+    const ttc = sim.ttc;
+    this.esik = 2.5 + 1.5 * (1 - dikkat);
+    const dikkatsiz = dikkat < 0.5, riskli = ttc < this.esik || sim.takip < 0.6;
+    const uyku = sr.goz >= 1.5, uzunBak = sr.bak >= 3.0;
+    let s, m = null;
+    if (ttc < 1.5) s = 3;
+    else if (riskli && dikkatsiz) s = 3;
+    else if (uyku) { s = 3; m = "UYANIN!  Gözleriniz kapalı"; }
+    else if (riskli) s = 2;
+    else if (uzunBak) { s = 2; m = "Yola bakın! (3 sn'dir bakmıyorsunuz)"; }
+    else if (dikkatsiz) s = 1;
+    else s = 0;
+    this.seviye = s; this.mesaj = m || MESAJ[s];
+    const ttcY = isFinite(ttc) ? ttc.toFixed(1) + " sn" : "∞", dk = `dikkat ${dikkat.toFixed(2)}`;
+    this.neden = ttc < 1.5 ? `TTC ${ttcY} < 1.5 sn (kritik, her durumda acil)`
+      : (riskli && dikkatsiz) ? `${ttc < this.esik ? `TTC ${ttcY} < eşik ${this.esik.toFixed(1)} sn` : `takip süresi ${sim.takip.toFixed(1)} sn < 0.6 sn`} ve sürücü dikkatsiz (${dk})`
+      : uyku ? `gözler ${sr.goz.toFixed(1)} sn kapalı (≥ 1.5 sn)`
+      : riskli ? (ttc < this.esik ? `TTC ${ttcY} < eşik ${this.esik.toFixed(1)} sn` : `takip süresi ${sim.takip.toFixed(1)} sn < 0.6 sn (çok yakın)`)
+      : uzunBak ? `${sr.bak.toFixed(1)} sn yola bakmama (≥ 3 sn)`
+      : dikkatsiz ? `sürücü dikkatsiz (${dk} < 0.50), yol güvenli`
+      : `yol güvenli, sürücü dikkatli (${dk})`;
+    const d = { f: s >= 2, y: ttc < 4.0, s: dikkatsiz };
+    for (const k in d) { if (d[k] && !this.onceki[k]) this.sayac[k]++; this.onceki[k] = d[k]; }
+    return s;
+  }
+}
+
+// ======================= 3b) Öğrenilmiş dikkat modeli =======================
+// MODEL-BASLA  (export.py bu satırı günceller)
+const DIKKAT_MODELI = {"aciklama": "Lojistik regresyon, kendi veri setimiz (Deney 1) ile eğitildi", "kisi_sayisi": 7, "pencere_sayisi": 2590, "pencere_sn": 2.0, "adim_sn": 0.5, "kapali_oran": 0.72, "siniflar": ["dikkatli", "daginik", "uykulu"], "ozellikler": ["yuz_yok_orani", "ear_ort", "ear_min", "ear_std", "goz_kapali_orani", "en_uzun_kapali_sn", "goz_kirpma_sayisi", "ort_kirpma_sn", "mar_ort", "mar_max", "esneme_orani", "yaw_abs_ort", "yaw_abs_max", "yaw_std", "pitch_ort", "pitch_min", "pitch_max", "pitch_std", "bakmama_orani", "en_uzun_bakmama_sn"], "ortalama": [0.023281, 0.825422, 0.251342, 0.280438, 0.333036, 0.548571, 1.553668, 0.462784, 0.06588, 0.156339, 0.004324, 21.510026, 34.697378, 10.672305, -1.565541, -6.881317, 3.259066, 2.883937, 0.290716, 0.542216], "olcek": [0.123347, 0.340533, 0.307997, 0.187622, 0.305004, 0.582044, 1.13049, 0.560456, 0.077216, 0.160099, 0.042238, 24.574057, 33.636145, 14.725024, 8.13341, 9.039332, 9.661153, 3.02808, 0.3845, 0.736412], "katsayi": [[0.465711, 0.896685, -0.307705, -0.399401, 0.343298, -1.43353, 0.097813, 0.161716, 0.311116, -0.05839, -0.752726, -0.35936, -0.292488, 0.346407, 0.501984, 0.589461, -0.997211, 0.106222, -0.836678, -0.468243], [-0.140344, 0.060435, 0.477798, 0.008922, -0.238482, 1.132411, -0.032612, -0.319088, -0.074289, -0.267155, 0.098451, -0.104074, 0.303668, 0.197679, -0.156562, -0.219834, 0.390341, 0.047156, 1.193684, -0.124504], [-0.325368, -0.95712, -0.170093, 0.390479, -0.104816, 0.301119, -0.065201, 0.157371, -0.236828, 0.325544, 0.654275, 0.463434, -0.01118, -0.544086, -0.345422, -0.369627, 0.60687, -0.153378, -0.357006, 0.592747]], "sabit": [-0.898424, 0.445601, 0.452823]};
+// features.py / pencere_ozellikleri ile birebir aynı 20 özellik
+function pencereOzellikleri(k, dt) {
+  const M = DIKKAT_MODELI, n = k.length;
+  const v = Object.fromEntries(M.ozellikler.map((a) => [a, 0]));
+  v.yuz_yok_orani = n ? 1 - k.reduce((s, f) => s + f.yuz, 0) / n : 1;
+  const gor = k.filter((f) => f.yuz);
+  if (gor.length < 3) { v.bakmama_orani = 1; v.en_uzun_bakmama_sn = n * dt; return M.ozellikler.map((a) => v[a]); }
+  const ort = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+  const std = (a) => { const m = ort(a); return Math.sqrt(ort(a.map((x) => (x - m) ** 2))); };
+  const enUzun = (m) => { let e = 0, s = 0; for (const x of m) { s = x ? s + 1 : 0; e = Math.max(e, s); } return e * dt; };
+  const ear = gor.map((f) => f.ear / Math.max(1e-3, f.ear_ref)), mar = gor.map((f) => f.mar);
+  const yaw = gor.map((f) => clamp(f.yaw, -90, 90)), pitch = gor.map((f) => clamp(f.pitch, -90, 90));
+  const kapali = ear.map((e) => e < M.kapali_oran);
+  const kirp = []; let seri = 0;
+  for (const c of kapali) { if (c) seri++; else if (seri) { kirp.push(seri * dt); seri = 0; } }
+  if (seri) kirp.push(seri * dt);
+  const bak = k.map((f) => !f.yuz || Math.abs(f.yaw) > 25 || Math.abs(f.pitch) > 20);
+  Object.assign(v, {
+    ear_ort: ort(ear), ear_min: Math.min(...ear), ear_std: std(ear),
+    goz_kapali_orani: ort(kapali.map(Number)), en_uzun_kapali_sn: enUzun(kapali),
+    goz_kirpma_sayisi: kirp.length, ort_kirpma_sn: kirp.length ? ort(kirp) : 0,
+    mar_ort: ort(mar), mar_max: Math.max(...mar), esneme_orani: ort(mar.map((x) => (x > 0.6 ? 1 : 0))),
+    yaw_abs_ort: ort(yaw.map(Math.abs)), yaw_abs_max: Math.max(...yaw.map(Math.abs)), yaw_std: std(yaw),
+    pitch_ort: ort(pitch), pitch_min: Math.min(...pitch), pitch_max: Math.max(...pitch), pitch_std: std(pitch),
+    bakmama_orani: ort(bak.map(Number)), en_uzun_bakmama_sn: enUzun(bak),
+  });
+  return M.ozellikler.map((a) => (Number.isFinite(v[a]) ? v[a] : 0));
+}
+// standartlaştırma + softmax(lineer skor): [P(dikkatli), P(dağınık), P(uykulu)]
+function modelTahmin(x) {
+  const M = DIKKAT_MODELI;
+  const z = x.map((v, i) => (v - M.ortalama[i]) / M.olcek[i]);
+  const skor = M.katsayi.map((w, c) => w.reduce((a, wi, i) => a + wi * z[i], M.sabit[c]));
+  const mx = Math.max(...skor), e = skor.map((q) => Math.exp(q - mx)), top = e.reduce((a, b) => a + b, 0);
+  return e.map((q) => q / top);
+}
+// MODEL-BITIR
+
+// ======================= 4) Ses =======================
+let ac = null, sonBip = 0, oncekiSeviye = 0;
+function ton(frek, sure, hacim, sonum) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.frequency.value = frek; g.gain.setValueAtTime(hacim, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + (sonum ? sure : sure * 1.02));
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + sure + 0.02);
+}
+function ses(s, now) {
+  if (s === 1 && oncekiSeviye === 0) ton(660, 0.15, 0.25, true);
+  const aralik = { 3: 0.25, 2: 0.7 }[s];
+  if (aralik && now - sonBip > aralik) { ton(1200, 0.15, 0.3, false); sonBip = now; }
+  oncekiSeviye = s;
+}
+
+// ======================= 5) Uygulama =======================
+const surucu = new Surucu();
+let mod = "klavye", sim = new Yol(false), motor = new Fuzyon(), gecen = 0, carpSure = 0, sonZaman = 0, calisiyor = false;
+const basili = new Set();
+
+let modelOlas = null, sonModel = 0;
+const kaynak = () => $("kaynakSec").value;
+function modeliCalistir() {
+  const k = surucu.kareler;
+  if (k.length < 5 || k[k.length - 1].t - k[0].t < DIKKAT_MODELI.pencere_sn * 0.9) return;
+  const dt = (k[k.length - 1].t - k[0].t) / (k.length - 1);
+  const p = modelTahmin(pencereOzellikleri(k, dt));
+  modelOlas = p;   // yumuşatma yok: gecikmeyi artırıyordu
+}
+const MODEL_ADIM = 0.25;     // model saniyede 4 kez çalışır
+const TOPARLANMA_SN = 0.4;   // bu kadar süredir yola bakıyorsa modelin geçmiş penceresini bekleme
+function dikkatSkoru() {
+  if (surucu.mod === "kamera" && !surucu.kalBitti) return 1;
+  const kural = surucu.dikkat;
+  if (kaynak() !== "model" || !modelOlas) return kural;
+  if (surucu.temiz >= TOPARLANMA_SN) return kural;      // sürücü yola döndü: hemen toparlan
+  return Math.min(kural, modelOlas[0]);                  // hangisi önce dikkatsizlik görürse o
+}
+function sifirla() { sim.sifirla(); motor = new Fuzyon(); surucu.perclos = []; carpSure = 0; }
+
+async function baslat(m) {
+  $("startMsg").textContent = "";
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch { ac = null; }
+  if (m === "kamera" && surucu.mod !== "kamera") {
+    $("startMsg").textContent = "Yüz modeli ve kamera açılıyor…";
+    try { await surucu.kameraAc(); }
+    catch (e) {
+      $("startMsg").textContent = "Kamera açılamadı (" + (e && e.message ? e.message : e) + "). Sayfayı ayrı sekmede açın ve kamera iznini verin, ya da kamerasız başlatın.";
+      return;
+    }
+  }
+  if (m !== "kamera") surucu.kameraKapat();
+  mod = m; $("mod").value = m;
+  sim = new Yol(m === "otomatik"); motor = new Fuzyon(); surucu.sifirla(); gecen = 0; modelOlas = null; sonModel = 0;
+  $("start").classList.add("hidden");
+  $("kaynak").textContent = m === "kamera" ? "kamera" : m === "otomatik" ? "otomatik senaryo" : "klavye (simüle)";
+  $("vidMsg").textContent = m === "kamera" ? "" : "Kamerasız mod: D / S tuşlarıyla sürücüyü simüle edin";
+  $("vidMsg").classList.toggle("hidden", m === "kamera");
+  if (!calisiyor) { calisiyor = true; requestAnimationFrame(dongu); }
+}
+document.querySelectorAll("#start button").forEach((b) => b.addEventListener("click", () => baslat(b.dataset.m)));
+$("mod").addEventListener("change", (e) => baslat(e.target.value));
+$("btnFren").addEventListener("click", () => sim.aniFren());
+$("btnKal").addEventListener("click", () => surucu.kalibrasyonuSifirla());
+$("btnSifirla").addEventListener("click", sifirla);
+$("modelBilgi").textContent = `Kendi veri setimizle eğitildi: ${DIKKAT_MODELI.kisi_sayisi} kişi, ${DIKKAT_MODELI.pencere_sayisi} pencere. Saniyede 4 kez son ${DIKKAT_MODELI.pencere_sn} sn'ye bakar.`;
+
+addEventListener("keydown", (e) => {
+  if (e.target.tagName === "SELECT") return;
+  const k = e.key.toLowerCase();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
+  if (e.repeat) { basili.add(k); return; }
+  basili.add(k);
+  if (k === "arrowleft" || k === "a") sim.seritDegistir(-1);
+  else if (k === "arrowright") sim.seritDegistir(1);
+  else if (k === "b") sim.aniFren();
+  else if (k === "c") surucu.kalibrasyonuSifirla();
+  else if (k === "r" || (sim.carpisma && (k === "enter" || k === " "))) sifirla();
+});
+addEventListener("keyup", (e) => basili.delete(e.key.toLowerCase()));
+addEventListener("blur", () => basili.clear());
+$("yol").addEventListener("click", () => { if (sim.carpisma) sifirla(); });
+
+function otomatikSenaryo(t, tus, dt) {
+  const d = t % DONGU;
+  for (const [bas] of SENARYOLAR) if (d >= bas && d < bas + dt && t > dt) { sim.sifirla(); surucu.perclos = []; }
+  if (d >= 3 && d < 5.8) tus.bak = true;
+  if (d >= 10 && d < 10 + dt) sim.aniFren(35, 2.5);
+  if (d >= 12 && d < 13.4) tus.fren = true;
+  if (d >= 19 && d < 23) tus.bak = true;
+  if (d >= 20 && d < 20 + dt) sim.aniFren(35, 2.5);
+  if (d >= 21.6 && d < 23) tus.fren = true;
+}
+
+function dongu(zaman) {
+  const dt = sonZaman ? Math.min(0.1, (zaman - sonZaman) / 1000) : 1 / 60;
+  sonZaman = zaman; gecen += dt;
+  const tus = { gaz: basili.has("arrowup"), fren: basili.has("arrowdown") || basili.has(" "), bak: basili.has("d"), goz: basili.has("s") };
+  if (mod === "otomatik") otomatikSenaryo(gecen, tus, dt);
+  if (sim.carpisma) { carpSure += dt; if (carpSure > 3) sifirla(); } else carpSure = 0;
+  surucu.guncelle(dt, gecen, tus);
+  const kalibreEdiliyor = surucu.mod === "kamera" && !surucu.kalBitti;
+  if (!kalibreEdiliyor) sim.guncelle(dt, tus);
+  if (gecen - sonModel >= MODEL_ADIM) { modeliCalistir(); sonModel = gecen; }
+  const s = kalibreEdiliyor ? 0 : motor.karar(dikkatSkoru(), sim, surucu);
+  ses(s, zaman / 1000);
+  ciz(s); panel(s);
+  requestAnimationFrame(dongu);
+}
+
+// ======================= 6) Çizim =======================
+const cv = $("yol"), g = cv.getContext("2d");
+const W = cv.width, H = cv.height, YOL_G = 360, YOL_X = (W - YOL_G) / 2, SERIT_G = YOL_G / SERIT_SAYISI, EGO_Y = H - 150;
+function seritX(s) { return YOL_X + SERIT_G * (s + 0.5); }
+function arac(x, yUst, renk, ego, fren) {
+  const w = 30, h = ARAC_BOY * PPM * 1.6;
+  g.fillStyle = renk; yuvarlak(x - w / 2, yUst, w, h, 8); g.fill();
+  g.fillStyle = "#1A2030"; yuvarlak(x - w / 2 + 5, yUst + (ego ? 8 : h - 22), w - 10, 12, 4); g.fill();
+  if (fren) { g.fillStyle = "#FF3B3B"; g.fillRect(x - w / 2 + 2, yUst + h - 4, 8, 4); g.fillRect(x + w / 2 - 10, yUst + h - 4, 8, 4); }
+}
+function yuvarlak(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function kutu(x, y, w, h, renk) { g.fillStyle = renk; yuvarlak(x, y, w, h, 10); g.fill(); }
+function yazi(t, x, y, boy, renk, hiza = "left", kalin = false) { g.font = `${kalin ? "700 " : ""}${boy}px system-ui, sans-serif`; g.fillStyle = renk; g.textAlign = hiza; g.fillText(t, x, y); }
+
+function ciz(s) {
+  g.fillStyle = "#224A2E"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#30333A"; g.fillRect(YOL_X, 0, YOL_G, H);
+  g.fillStyle = "#EBEEF2"; g.fillRect(YOL_X - 4, 0, 4, H); g.fillRect(YOL_X + YOL_G, 0, 4, H);
+  g.fillStyle = "#C8CCD4";
+  for (let i = 1; i < SERIT_SAYISI; i++) {
+    const x = YOL_X + SERIT_G * i - 2;
+    for (let y = -72 + (sim.kayma * PPM) % 72; y < H; y += 72) g.fillRect(x, y, 4, 36);
+  }
+  const egoX = YOL_X + SERIT_G * (sim.yan + 0.5);
+  const lider = sim.onX - sim.egoX;
+  arac(seritX(EGO_SERIT), EGO_Y - (lider - ARAC_BOY) * PPM * 1.6 - ARAC_BOY * PPM * 1.6, "#D8DCE2", false, sim.onFren > 0);
+  for (const d of sim.diger) arac(seritX(d[0]), EGO_Y - (d[1] - ARAC_BOY) * PPM * 1.6 - ARAC_BOY * PPM * 1.6, "#9AA1AD", false, d[4] > 0);
+  arac(egoX, EGO_Y, "#468CF0", true, false);
+  const m = sim.mesafe;
+  if (isFinite(m) && m < 110) {
+    const yOn = EGO_Y - m * PPM * 1.6;
+    g.fillStyle = RENK[s]; g.fillRect(egoX + 26, yOn, 3, EGO_Y - yOn);
+    yazi(`${m.toFixed(1)} m`, egoX + 36, (yOn + EGO_Y) / 2, 22, RENK[s], "left", true);
+  }
+  // HUD
+  kutu(16, 16, 230, 132, "rgba(0,0,0,.72)");
+  yazi("YOL VERİSİ (simülasyon)", 28, 40, 15, "#9AA3B2", "left", true);
+  const on = sim.onHiz, ttc = sim.ttc, tk = sim.takip;
+  yazi(`Hızınız: ${(sim.egoV * 3.6).toFixed(0)} km/s`, 28, 66, 17, "#EBEEF2");
+  yazi(`Öndeki: ${on == null ? "–" : (on * 3.6).toFixed(0) + " km/s"}`, 28, 90, 17, "#EBEEF2");
+  yazi(`TTC: ${isFinite(ttc) ? ttc.toFixed(1) + " sn" : "∞"}`, 28, 114, 17, ttc < motor.esik ? RENK[Math.max(2, s)] : "#EBEEF2");
+  yazi(`Takip süresi: ${isFinite(tk) ? tk.toFixed(1) + " sn" : "∞"}`, 28, 138, 17, "#EBEEF2");
+  if (mod === "otomatik") {
+    const d = gecen % DONGU, metin = SENARYOLAR.filter(([b]) => d >= b).pop()[1];
+    g.font = "700 15px system-ui, sans-serif"; const w = g.measureText(metin).width + 24;
+    kutu(W - w - 16, 16, w, 34, "rgba(0,0,0,.72)"); yazi(metin, W - w - 4, 38, 15, "#EBEEF2", "left", true);
+  }
+  if (s > 0) {
+    kutu(40, H - 84, W - 80, 60, RENK[s]);
+    yazi(motor.mesaj, W / 2, H - 44, 28, "#11151C", "center", true);
+  }
+  if (s === 3) { g.strokeStyle = RENK[3]; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10); }
+  if (surucu.mod === "kamera" && !surucu.kalBitti) {
+    g.fillStyle = "rgba(0,0,0,.72)"; g.fillRect(0, 0, W, H);
+    yazi("KALİBRASYON", W / 2, H / 2 - 60, 40, "#F0C440", "center", true);
+    yazi("Bu yol ekranına, sürüş sırasında bakacağınız gibi bakın.", W / 2, H / 2 - 16, 20, "#EBEEF2", "center");
+    yazi("Gözleriniz açık, başınız düz.", W / 2, H / 2 + 12, 20, "#EBEEF2", "center");
+    const gs = surucu.kalGeriSayim;
+    yazi(gs > 0 ? `${Math.ceil(gs)}` : (surucu.yuz ? "ölçülüyor…" : "yüz bulunamadı"), W / 2, H / 2 + 72, gs > 0 ? 56 : 28, surucu.yuz || gs > 0 ? "#EBEEF2" : RENK[3], "center", true);
+  }
+  if (sim.carpisma) {
+    g.fillStyle = "rgba(0,0,0,.65)"; g.fillRect(0, 0, W, H);
+    yazi("ÇARPIŞMA!", W / 2, H / 2 - 10, 56, RENK[3], "center", true);
+    yazi("3 sn sonra yeniden başlar (veya tıklayın / R)", W / 2, H / 2 + 30, 18, "#EBEEF2", "center");
+  }
+}
+
+function panel(s) {
+  const sr = surucu;
+  $("vEar").textContent = sr.yuz ? `${sr.ear.toFixed(2)}  (eşik ${sr.esik.toFixed(2)})` : "yüz yok";
+  $("vGoz").textContent = `${sr.goz.toFixed(1)} sn`;
+  $("vBas").textContent = sr.yuz ? `${sr.yaw.toFixed(0)}° / ${sr.pitch.toFixed(0)}°` + (sr._bakmiyor() ? "  · yola bakmıyor" : "") : "–";
+  $("vBak").textContent = `${sr.bak.toFixed(1)} sn`;
+  $("vPer").textContent = `%${Math.round(100 * sr.perclosOran)}`;
+  const d = dikkatSkoru(), renk = d > 0.7 ? RENK[0] : d > 0.4 ? RENK[1] : RENK[3];
+  $("skorKaynak").textContent = `Kaynak: ${kaynak() === "model" ? (sr.temiz >= TOPARLANMA_SN ? "kurallar (sürücü yola döndü)" : "model ve kurallardan düşük olan") : "sadece kurallar"} · kural ${sr.dikkat.toFixed(2)}`
+    + (modelOlas ? ` · model ${modelOlas[0].toFixed(2)}` : "");
+  const ad = ["Dikkatli", "Dikkati dağınık", "Uykulu"];
+  [["pDik", "vDik"], ["pDag", "vDag"], ["pUyk", "vUyk"]].forEach(([b, t], i) => {
+    const v = modelOlas ? modelOlas[i] : 0;
+    $(b).style.width = (100 * v) + "%"; $(t).textContent = modelOlas ? `%${Math.round(100 * v)}` : "–";
+  });
+  if (modelOlas) { const i = modelOlas.indexOf(Math.max(...modelOlas)); $("modelKarar").textContent = `Model: ${ad[i]}`; }
+  else $("modelKarar").textContent = sr.mod === "kamera" && !sr.kalBitti ? "Model: kalibrasyon bekleniyor…" : "Model: veri toplanıyor…";
+  $("skor").textContent = d.toFixed(2); $("skor").style.color = renk;
+  $("skorBar").style.width = (100 * d) + "%"; $("skorBar").style.background = renk;
+  $("kalMsg").textContent = sr.mod === "kamera" ? (sr.kalBitti ? `Kalibre edildi (EAR eşik = ${sr.esik.toFixed(2)}). Uyarılar yanlış geliyorsa yol ekranına bakarak C ile yeniden kalibre edin.` : "Kalibrasyon: yol ekranına düz bakın, gözler açık…") : "";
+  $("esik").textContent = `${motor.esik.toFixed(1)} sn`;
+  $("badge").textContent = AD[s]; $("badge").style.background = RENK[s];
+  $("mesaj").textContent = motor.mesaj;
+  $("neden").textContent = "Neden: " + (motor.neden || "–");
+  $("cF").textContent = motor.sayac.f; $("cY").textContent = motor.sayac.y; $("cS").textContent = motor.sayac.s;
+}
+ciz(0); panel(0);
+</script>
+</body>
+</html>

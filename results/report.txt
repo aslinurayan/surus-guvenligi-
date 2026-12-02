@@ -1,33 +1,33 @@
 DİKKAT SINIFLANDIRICISI - DEĞERLENDİRME RAPORU
-Veri: 105 pencere (2.0 sn, 0.5 sn adım), kişiler: asli
-Yöntem: Her kaydın zaman dilimlerine göre 5 katlı doğrulama (TEK KİŞİ: sonuç iyimser olabilir)
+Veri: 2590 pencere (2.0 sn, 0.5 sn adım), kişiler: ahmet, asli, busra, saliha, sena, sude, zeynepselin
+Yöntem: Bir kişiyi dışarıda bırak (leave-one-person-out)
 
-Kural tabanlı sistem   doğruluk = 0.886   makro F1 = 0.887
-Random Forest          doğruluk = 0.924   makro F1 = 0.924
+Kural tabanlı sistem   doğruluk = 0.682   makro F1 = 0.677
+Random Forest          doğruluk = 0.714   makro F1 = 0.715
 
 Random Forest - sınıf bazında:
                  precision    recall  f1-score   support
 
-       Dikkatli       1.00      1.00      1.00        35
-Dikkati dağınık       0.91      0.86      0.88        35
-         Uykulu       0.86      0.91      0.89        35
+       Dikkatli       0.80      0.75      0.77       861
+Dikkati dağınık       0.67      0.73      0.70       869
+         Uykulu       0.67      0.66      0.67       860
 
-       accuracy                           0.92       105
-      macro avg       0.92      0.92      0.92       105
-   weighted avg       0.92      0.92      0.92       105
+       accuracy                           0.71      2590
+      macro avg       0.72      0.71      0.71      2590
+   weighted avg       0.72      0.71      0.71      2590
 
 Karışıklık matrisi (satır = gerçek, sütun = tahmin):
                           Dikkatli  Dikkati dağını          Uykulu
-        Dikkatli                35               0               0
- Dikkati dağınık                 0              30               5
-          Uykulu                 0               3              32
+        Dikkatli               644              94             123
+ Dikkati dağınık                81             637             151
+          Uykulu                79             213             568
 
 En önemli 8 özellik:
-  yaw_std                0.163
-  yaw_abs_max            0.143
-  yaw_abs_ort            0.109
-  pitch_std              0.099
-  en_uzun_kapali_sn      0.092
-  ort_kirpma_sn          0.072
-  ear_ort                0.072
-  pitch_min              0.052
+  en_uzun_kapali_sn      0.095
+  bakmama_orani          0.082
+  en_uzun_bakmama_sn     0.080
+  yaw_abs_max            0.078
+  yaw_abs_ort            0.078
+  ort_kirpma_sn          0.075
+  ear_ort                0.069
+  ear_min                0.063

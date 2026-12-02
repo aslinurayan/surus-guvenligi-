@@ -1,38 +1,39 @@
 MODEL KARŞILAŞTIRMASI
-Veri: veri  |  1214 pencere (5 sn, 0.833333 sn adım)  |  6 kişi: asli, busra, saliha, sena, sude, zeynepselin
+Veri: data  |  1452 pencere (5 sn, 0.833333 sn adım)  |  7 kişi: ahmet, asli, busra, saliha, sena, sude, zeynepselin
 Yöntem: Bir kişiyi dışarıda bırak (leave-one-person-out)
 Metrikler sınıflar üzerinden makro ortalamadır. ROC-AUC: bire-karşı-hepsi, makro.
 Kural tabanlı sistem kesin etiket verdiği için AUC'si 0/1 skorlarla hesaplanır.
 
 Model                   Accuracy  Precision   Recall      F1   ROC-AUC
-Kural tabanlı              0.642      0.727    0.642   0.626     0.731
-Logistic Regression        0.729      0.732    0.729   0.729     0.875
-k-NN (k=5)                 0.748      0.752    0.748   0.747     0.863
-SVM (RBF)                  0.764      0.767    0.764   0.764     0.902
-Decision Tree              0.687      0.703    0.687   0.690     0.811
-Random Forest              0.769      0.776    0.769   0.770     0.904  <- en iyi F1
-Gradient Boosting          0.766      0.769    0.766   0.766     0.894
+Kural tabanlı              0.670      0.748    0.671   0.660     0.753
+Logistic Regression        0.745      0.745    0.745   0.744     0.903
+k-NN (k=5)                 0.768      0.767    0.768   0.767     0.869
+SVM (RBF)                  0.771      0.772    0.771   0.771     0.899
+Decision Tree              0.728      0.733    0.728   0.728     0.814
+Random Forest              0.780      0.784    0.780   0.781     0.909  <- en iyi F1
+Gradient Boosting          0.775      0.779    0.775   0.776     0.898
 
 Sınıf dağılımı:
-  Dikkatli           21031 kare    405 pencere
-  Dikkati dağınık    21053 kare    405 pencere
-  Uykulu             21050 kare    404 pencere
+  Dikkatli           24006 kare    483 pencere
+  Dikkati dağınık    24019 kare    486 pencere
+  Uykulu             24040 kare    483 pencere
 
 Random Forest - sınıf bazında:
                  precision    recall  f1-score   support
 
-       Dikkatli       0.88      0.77      0.82       405
-Dikkati dağınık       0.71      0.81      0.76       405
-         Uykulu       0.74      0.73      0.73       404
+       Dikkatli       0.88      0.80      0.84       483
+Dikkati dağınık       0.73      0.80      0.77       486
+         Uykulu       0.74      0.74      0.74       483
 
-       accuracy                           0.77      1214
-      macro avg       0.78      0.77      0.77      1214
-   weighted avg       0.78      0.77      0.77      1214
+       accuracy                           0.78      1452
+      macro avg       0.78      0.78      0.78      1452
+   weighted avg       0.78      0.78      0.78      1452
 
 Kişi bazında doğruluk (en iyi model):
-  asli                     1.000  (57 pencere)
-  busra                    0.771  (580 pencere)
-  saliha                   0.535  (144 pencere)
-  sena                     0.833  (144 pencere)
-  sude                     0.855  (145 pencere)
-  zeynepselin              0.757  (144 pencere)
+  ahmet                    1.000  (94 pencere)
+  asli                     0.761  (201 pencere)
+  busra                    0.798  (580 pencere)
+  saliha                   0.507  (144 pencere)
+  sena                     0.799  (144 pencere)
+  sude                     0.848  (145 pencere)
+  zeynepselin              0.771  (144 pencere)

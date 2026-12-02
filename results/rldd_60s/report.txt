@@ -1,42 +1,42 @@
 MODEL KARŞILAŞTIRMASI
-Veri: veri_dis  |  588 pencere (60 sn, 10 sn adım)  |  12 kişi: rldd_fold1_01, rldd_fold1_02, rldd_fold1_03, rldd_fold1_04, rldd_fold1_05, rldd_fold1_06, rldd_fold5_55, rldd_fold5_56, rldd_fold5_57, rldd_fold5_58, rldd_fold5_59, rldd_fold5_60
+Veri: data_rldd  |  588 pencere (60 sn, 10 sn adım)  |  12 kişi: rldd_fold1_01, rldd_fold1_02, rldd_fold1_03, rldd_fold1_04, rldd_fold1_05, rldd_fold1_06, rldd_fold5_55, rldd_fold5_56, rldd_fold5_57, rldd_fold5_58, rldd_fold5_59, rldd_fold5_60
 Yöntem: Bir kişiyi dışarıda bırak (leave-one-person-out)
 Metrikler sınıflar üzerinden makro ortalamadır. ROC-AUC: bire-karşı-hepsi, makro.
 Kural tabanlı sistem kesin etiket verdiği için AUC'si 0/1 skorlarla hesaplanır.
 
 Model                   Accuracy  Precision   Recall      F1   ROC-AUC
 Kural tabanlı              0.753      0.768    0.754   0.750     0.754
-Logistic Regression        0.755      0.764    0.755   0.753     0.825
-k-NN (k=5)                 0.667      0.679    0.667   0.661     0.731
-SVM (RBF)                  0.723      0.732    0.723   0.720     0.810
-Decision Tree              0.575      0.580    0.575   0.568     0.591
-Random Forest              0.757      0.758    0.757   0.756     0.857  <- en iyi F1
-Gradient Boosting          0.748      0.749    0.748   0.748     0.849
+Logistic Regression        0.764      0.774    0.764   0.761     0.823  <- en iyi F1
+k-NN (k=5)                 0.662      0.673    0.662   0.656     0.715
+SVM (RBF)                  0.725      0.739    0.725   0.721     0.815
+Decision Tree              0.578      0.584    0.579   0.572     0.594
+Random Forest              0.760      0.761    0.760   0.760     0.857
+Gradient Boosting          0.745      0.745    0.745   0.745     0.840
 
 Sınıf dağılımı:
   Dikkatli          104890 kare    293 pencere
   Uykulu            102647 kare    295 pencere
 
-Random Forest - sınıf bazında:
+Logistic Regression - sınıf bazında:
               precision    recall  f1-score   support
 
-    Dikkatli       0.77      0.72      0.75       293
-      Uykulu       0.74      0.79      0.77       295
+    Dikkatli       0.72      0.86      0.78       293
+      Uykulu       0.83      0.67      0.74       295
 
     accuracy                           0.76       588
-   macro avg       0.76      0.76      0.76       588
-weighted avg       0.76      0.76      0.76       588
+   macro avg       0.77      0.76      0.76       588
+weighted avg       0.77      0.76      0.76       588
 
 Kişi bazında doğruluk (en iyi model):
-  rldd_fold1_01            0.750  (48 pencere)
-  rldd_fold1_02            0.708  (48 pencere)
-  rldd_fold1_03            0.979  (48 pencere)
+  rldd_fold1_01            0.667  (48 pencere)
+  rldd_fold1_02            0.542  (48 pencere)
+  rldd_fold1_03            1.000  (48 pencere)
   rldd_fold1_04            1.000  (50 pencere)
-  rldd_fold1_05            0.600  (50 pencere)
-  rldd_fold1_06            0.633  (49 pencere)
+  rldd_fold1_05            0.520  (50 pencere)
+  rldd_fold1_06            0.673  (49 pencere)
   rldd_fold5_55            1.000  (50 pencere)
-  rldd_fold5_56            0.854  (48 pencere)
-  rldd_fold5_57            0.542  (48 pencere)
+  rldd_fold5_56            0.771  (48 pencere)
+  rldd_fold5_57            0.958  (48 pencere)
   rldd_fold5_58            0.980  (50 pencere)
-  rldd_fold5_59            0.440  (50 pencere)
-  rldd_fold5_60            0.592  (49 pencere)
+  rldd_fold5_59            0.560  (50 pencere)
+  rldd_fold5_60            0.490  (49 pencere)

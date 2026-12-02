@@ -1,17 +1,17 @@
 MODEL KARŞILAŞTIRMASI
-Veri: veri_dis  |  14272 pencere (2 sn, 0.5 sn adım)  |  12 kişi: rldd_fold1_01, rldd_fold1_02, rldd_fold1_03, rldd_fold1_04, rldd_fold1_05, rldd_fold1_06, rldd_fold5_55, rldd_fold5_56, rldd_fold5_57, rldd_fold5_58, rldd_fold5_59, rldd_fold5_60
+Veri: data_rldd  |  14272 pencere (2 sn, 0.5 sn adım)  |  12 kişi: rldd_fold1_01, rldd_fold1_02, rldd_fold1_03, rldd_fold1_04, rldd_fold1_05, rldd_fold1_06, rldd_fold5_55, rldd_fold5_56, rldd_fold5_57, rldd_fold5_58, rldd_fold5_59, rldd_fold5_60
 Yöntem: Bir kişiyi dışarıda bırak (leave-one-person-out)
 Metrikler sınıflar üzerinden makro ortalamadır. ROC-AUC: bire-karşı-hepsi, makro.
 Kural tabanlı sistem kesin etiket verdiği için AUC'si 0/1 skorlarla hesaplanır.
 
 Model                   Accuracy  Precision   Recall      F1   ROC-AUC
 Kural tabanlı              0.572      0.744    0.571   0.479     0.571
-Logistic Regression        0.664      0.672    0.663   0.659     0.670
-k-NN (k=5)                 0.614      0.618    0.613   0.610     0.644
-SVM (RBF)                  0.685      0.697    0.685   0.680     0.740  <- en iyi F1
+Logistic Regression        0.664      0.672    0.664   0.660     0.670
+k-NN (k=5)                 0.616      0.620    0.615   0.612     0.644
+SVM (RBF)                  0.684      0.696    0.683   0.678     0.738  <- en iyi F1
 Decision Tree              0.610      0.616    0.609   0.604     0.649
-Random Forest              0.655      0.661    0.654   0.651     0.698
-Gradient Boosting          0.661      0.668    0.661   0.658     0.708
+Random Forest              0.655      0.662    0.655   0.651     0.697
+Gradient Boosting          0.661      0.668    0.661   0.658     0.711
 
 Sınıf dağılımı:
   Dikkatli          104890 kare   7154 pencere
@@ -28,15 +28,15 @@ SVM (RBF) - sınıf bazında:
 weighted avg       0.70      0.68      0.68     14272
 
 Kişi bazında doğruluk (en iyi model):
-  rldd_fold1_01            0.592  (1192 pencere)
-  rldd_fold1_02            0.605  (1192 pencere)
-  rldd_fold1_03            0.856  (1192 pencere)
-  rldd_fold1_04            0.680  (1148 pencere)
-  rldd_fold1_05            0.415  (1194 pencere)
-  rldd_fold1_06            0.624  (1212 pencere)
-  rldd_fold5_55            0.655  (1191 pencere)
+  rldd_fold1_01            0.590  (1192 pencere)
+  rldd_fold1_02            0.596  (1192 pencere)
+  rldd_fold1_03            0.857  (1192 pencere)
+  rldd_fold1_04            0.677  (1148 pencere)
+  rldd_fold1_05            0.416  (1194 pencere)
+  rldd_fold1_06            0.625  (1212 pencere)
+  rldd_fold5_55            0.652  (1191 pencere)
   rldd_fold5_56            0.638  (1192 pencere)
-  rldd_fold5_57            0.904  (1192 pencere)
+  rldd_fold5_57            0.903  (1192 pencere)
   rldd_fold5_58            0.917  (1190 pencere)
-  rldd_fold5_59            0.580  (1194 pencere)
+  rldd_fold5_59            0.578  (1194 pencere)
   rldd_fold5_60            0.757  (1183 pencere)

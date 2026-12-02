@@ -56,8 +56,9 @@ def pencere_ozellikleri(kareler, dt):
     ref = np.array([max(1e-3, k["ear_ref"]) for k in gor])
     ear = np.array([k["ear"] for k in gor]) / ref          # kişiye göre normalize
     mar = np.array([k["mar"] for k in gor])
-    yaw = np.array([k["yaw"] for k in gor])
-    pitch = np.array([k["pitch"] for k in gor])
+    # Eski kayıtlarda baş açısı ±90°'yi aşabiliyor; yeni kayıtlarla tutarlı olsun diye sınırla
+    yaw = np.clip(np.array([k["yaw"] for k in gor]), -90.0, 90.0)
+    pitch = np.clip(np.array([k["pitch"] for k in gor]), -90.0, 90.0)
 
     kapali = ear < KAPALI_ORAN
     kirpmalar, seri = [], 0

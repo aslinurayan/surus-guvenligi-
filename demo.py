@@ -29,7 +29,7 @@ Kurulum
 
 Model paneli
 ------------
-Kamera görüntüsünün sağ üstünde, eğitilmiş Random Forest'ın (6 kişi, 5 sn pencere)
+Kamera görüntüsünün sağ üstünde, eğitilmiş Random Forest'ın (7 kişi, 5 sn pencere)
 son 5 saniyeye bakarak verdiği Dikkatli / Dağınık / Uykulu olasılıkları gösterilir.
 Uyarıları yine kural tabanlı dikkat skoru ve füzyon motoru verir (bkz. live_model.py).
 
@@ -146,6 +146,9 @@ def bas_yonu(nokta):
     alin, cene = nokta[ALIN], nokta[CENE]
     yatay = (burun[0] - sol[0]) / (sag[0] - sol[0] + 1e-6)      # 0.5 = karşıya bakıyor
     dikey = (burun[1] - alin[1]) / (cene[1] - alin[1] + 1e-6)   # ~0.55 = düz
+    # Baş çok dönünce burun yanak noktasının dışına çıkar; oranı sınırlayıp açıyı ~±90°'de tut
+    yatay = min(1.0, max(0.0, yatay))
+    dikey = min(1.0, max(0.0, dikey))
     yaw = (yatay - 0.5) * 180.0
     pitch = (dikey - 0.55) * 180.0
     return yaw, pitch

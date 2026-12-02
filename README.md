@@ -60,12 +60,12 @@ Dikkat skoru şunlardan hesaplanır: göz kapalı kalma süresi (EAR), yola bakm
 
 ### Canlı model paneli (`live_model.py`)
 
-Kamera görüntüsünün sağ üstündeki kutu, 6 kişinin verisiyle eğitilmiş Random Forest'ın (5 sn pencere, 20 özellik) canlı tahminidir: Dikkatli / Dağınık / Uykulu olasılıkları her 0,5 sn'de güncellenir. Kalibrasyondan sonraki ilk 5 sn pencere dolarken "izleniyor" yazar.
+Kamera görüntüsünün sağ üstündeki kutu, 7 kişinin verisiyle eğitilmiş Random Forest'ın (5 sn pencere, 20 özellik) canlı tahminidir: Dikkatli / Dağınık / Uykulu olasılıkları her 0,5 sn'de güncellenir. Kalibrasyondan sonraki ilk 5 sn pencere dolarken "izleniyor" yazar.
 
 - Özellikler eğitimdekiyle aynı kodla (`features.pencere_ozellikleri`) ve aynı ölçümlerle (`SurucuIzleyici`) hesaplanır.
 - Model **yalnızca gösterilir**; uyarıları kural tabanlı dikkat skoru ve füzyon motoru verir. Model yeni bir kişide yanılsa bile demo güvenli kalır.
 - `results/demo_model.joblib` yoksa ya da bilgisayardaki scikit-learn sürümü farklıysa model ilk açılışta `data/` klasöründen birkaç saniyede yeniden eğitilir.
-- `python live_model.py --test`: her kişiyi dışarıda bırakıp kaydını canlıdaymış gibi kare kare oynatır (6 kişi, 1291 canlı tahmin, doğruluk %74,9).
+- `python live_model.py --test`: her kişiyi dışarıda bırakıp kaydını canlıdaymış gibi kare kare oynatır (7 kişi, 1520 canlı tahmin, doğruluk %75,8).
 
 Her oturum `session_<tarih>.csv` dosyasına kaydedilir (hız, mesafe, TTC, EAR, dikkat, seviye). Bu veriyi rapordaki grafikler için kullanabilirsiniz.
 
@@ -159,7 +159,30 @@ python compare.py --veri data --pencere 5 --cikti results/own_5s
 
 | Deney | En iyi model | Doğruluk | F1 | ROC-AUC |
 |---|---|---|---|---|
-| A: kendi kayıtlarımız, 6 kişi, 3 sınıf, 2 sn | Lojistik Regresyon | 0,708 | 0,706 | 0,844 |
-| A: kendi kayıtlarımız, 6 kişi, 3 sınıf, 5 sn | Random Forest | 0,769 | 0,770 | 0,904 |
-| B: UTA-RLDD, 12 kişi, 2 sınıf, 2 sn | SVM | 0,685 | 0,680 | 0,740 |
-| B: UTA-RLDD, 12 kişi, 2 sınıf, 60 sn | Random Forest | 0,757 | 0,756 | 0,857 |
+| A: kendi kayıtlarımız, 7 kişi, 3 sınıf, 2 sn | Lojistik Regresyon | 0,722 | 0,721 | 0,861 |
+| A: kendi kayıtlarımız, 7 kişi, 3 sınıf, 5 sn | Random Forest | 0,780 | 0,781 | 0,909 |
+| B: UTA-RLDD, 12 kişi, 2 sınıf, 2 sn | SVM | 0,684 | 0,678 | 0,738 |
+| B: UTA-RLDD, 12 kişi, 2 sınıf, 60 sn | Lojistik Regresyon | 0,764 | 0,761 | 0,823 |
+
+### Veri setleri arası test: `cross.py`
+
+Bir veri setiyle eğitip diğerinde test eder (yalnızca dikkatli / uykulu). Çıktılar `results/cross/` klasörüne yazılır.
+
+```bash
+python cross.py
+```
+
+## Web sayfaları (`web/`)
+
+- `web/record.html`: kurulum gerektirmeyen kayıt sayfası. `collect.py` ile aynı ölçümleri tarayıcıda hesaplar, aynı CSV biçimini üretir. Video kaydedilmez.
+- `web/app.html`: uygulamanın tarayıcı sürümü (kamera, yol simülasyonu, füzyon motoru, eğitilmiş model).
+- `netlify.toml`: Netlify yalnızca `web/` klasörünü yayınlar. Ana adres kayıt sayfasını, `/app.html` uygulamayı açar.
+- `python export.py`: lojistik regresyonu `data/` ile eğitir, `web/model.json` dosyasına yazar ve `web/app.html` içine gömer.
+
+### Kayıtların otomatik toplanması (Google Apps Script)
+
+Kayıt sayfası CSV'yi `apps_script/collector.gs` betiğine gönderir; betik dosyayı GitHub'da `recordings` dalının `data/` klasörüne ekler. Kayıtlar kontrol edildikten sonra `main` dalına alınır.
+
+1. https://script.google.com adresinde projeye `apps_script/collector.gs` içeriğini yapıştırın.
+2. GitHub'da yalnızca bu depo için **Contents: Read and write** izinli bir fine-grained token oluşturun; Apps Script'te **Proje Ayarları → Script Özellikleri** bölümüne `GITHUB_TOKEN` adıyla ekleyin. Token'ı koda yazmayın.
+3. Betiği web uygulaması olarak dağıtın ("Erişimi olanlar: Herkes"). `/exec` adresi `web/record.html` içindeki `KAYIT_URL` ile aynı olmalı.

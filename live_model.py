@@ -27,7 +27,7 @@ import numpy as np
 
 from features import OZELLIK_ADLARI, SINIF_ADLARI, pencere_ozellikleri
 
-PENCERE_SN = 5.0              # en iyi sonuç: 5 sn pencere (6 kişi LOPO, RF %76,9)
+PENCERE_SN = 5.0              # en iyi sonuç: 5 sn pencere (7 kişi LOPO, RF %78,0)
 ADIM_SN = 0.5                 # canlıda yarım saniyede bir tahmin
 KLASOR = os.path.dirname(os.path.abspath(__file__))
 MODEL_YOL = os.path.join(KLASOR, "results", "demo_model.joblib")
